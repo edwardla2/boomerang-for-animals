@@ -203,12 +203,17 @@ Config.Throw = {
 }
 
 ---------------------------------------------------------------------------
--- Aim + charge (client input; distances/hit radius also validated on the server)
+-- Aim + timing meter (client input; distances/hit radius also validated on the server)
 ---------------------------------------------------------------------------
+local AIM_FAR_MARGIN = 2 -- farthest target stays this far inside the last active zone's end
+
 Config.Aim = {
-	MinDistance = 12, -- target distance from the launch point at zero charge
-	MaxDistance = 120, -- at full charge (must stay inside the active zones)
-	ChargeSeconds = 1.0, -- min -> max, then holds at max
+	MinDistance = 12, -- target distance from the launch point at meter 0
+	-- Meter max = your reach. M1: the end of the active zones (the Meadow).
+	-- M2 replaces this with a per-player reach from Range.
+	MaxDistance = Config.World.LaneStartGap + Config.World.ZoneLength * Config.World.ActiveZoneCount - AIM_FAR_MARGIN,
+	SweepSeconds = 1.2, -- one sweep, 0 -> max; the meter ping-pongs max -> 0 -> max ...
+	SweepShape = "Linear", -- "Linear" (constant speed) or "Sine" (lingers at the ends)
 	MaxAngleDegrees = 75, -- aim direction limit either side of straight down the lane
 	EdgeMargin = 2, -- target stays this far inside the lane edges
 	ValidationTolerance = 0.5, -- server slack on distance/lane checks (float noise)
@@ -216,21 +221,46 @@ Config.Aim = {
 	-- Target circle
 	CircleThickness = 0.15,
 	CircleColor = Color3.fromRGB(255, 255, 255),
-	CircleFullColor = Color3.fromRGB(255, 215, 60), -- at full charge
-	CircleTransparency = 0.45,
+	CircleTransparency = 0.35,
 	-- Dotted path preview (first part of the outbound curve)
 	PreviewFraction = 0.45, -- portion of the outbound path shown
 	PreviewDotCount = 9,
 	PreviewDotSize = 0.6,
 	PreviewDotColor = Color3.fromRGB(255, 255, 255),
 	PreviewDotTransparency = 0.25,
-	-- Charge meter above the character
-	MeterSize = UDim2.fromOffset(90, 12),
-	MeterOffset = Vector3.new(0, 4.2, 0), -- studs above the HumanoidRootPart
-	MeterBackColor = Color3.fromRGB(30, 30, 30),
-	MeterFillColor = Color3.fromRGB(255, 255, 255),
-	MeterFullColor = Color3.fromRGB(255, 215, 60),
-	MeterCooldownColor = Color3.fromRGB(120, 120, 120),
+}
+
+---------------------------------------------------------------------------
+-- UI look (fat outlined cartoon style)
+---------------------------------------------------------------------------
+Config.UI = {
+	HeadingFont = Enum.Font.LuckiestGuy, -- headings and big numbers
+	BodyFont = Enum.Font.FredokaOne, -- small text
+	TextColor = Color3.fromRGB(255, 255, 255),
+	OutlineColor = Color3.fromRGB(25, 20, 40),
+	TextStrokeThickness = 3,
+}
+
+-- Timing meter: big vertical bar on the left of the screen.
+Config.Meter = {
+	Width = 70, -- px
+	HeightScale = 0.5, -- fraction of screen height
+	MinHeight = 200, -- px clamp so it stays readable on small phones
+	MaxHeight = 420,
+	LeftOffset = 28, -- px from the left edge
+	CornerRadius = 18,
+	OutlineThickness = 6,
+	Padding = 7, -- px inside the outline around the fill
+	BackColor = Color3.fromRGB(45, 40, 75),
+	FillBottomColor = Color3.fromRGB(90, 230, 80),
+	FillMidColor = Color3.fromRGB(255, 220, 50),
+	FillTopColor = Color3.fromRGB(255, 80, 60),
+	CooldownColor = Color3.fromRGB(130, 130, 150),
+	MarkerHeight = 12, -- px; white bar riding the top of the fill
+	MarkerOverhang = 10, -- px the marker sticks out each side of the bar
+	MarkerColor = Color3.fromRGB(255, 255, 255),
+	LabelText = "POWER",
+	LabelHeight = 34, -- px, under the bar
 }
 
 ---------------------------------------------------------------------------
@@ -261,11 +291,12 @@ Config.Feel = {
 	TrailWidth = 2.2,
 	TrailColor = Color3.fromRGB(255, 240, 200),
 	TrailStartTransparency = 0.3,
-	-- Arm swing (procedural, right shoulder)
-	WindupDegrees = 70, -- arm pulled back at full charge
+	-- Throw swing (code-driven, right shoulder; one-shot on release)
+	SwingBackDegrees = 60, -- quick pull back
+	SwingBackSeconds = 0.07,
 	SwingForwardDegrees = 110, -- peak of the follow-through
-	SwingSeconds = 0.25, -- release -> peak
-	SwingRecoverSeconds = 0.25, -- peak -> rest
+	SwingForwardSeconds = 0.14,
+	SwingRecoverSeconds = 0.3,
 }
 
 ---------------------------------------------------------------------------

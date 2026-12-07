@@ -16,7 +16,7 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local BoomerangPath = require(ReplicatedStorage.Shared.BoomerangPath)
 local AnimalCatalog = require(ReplicatedStorage.Shared.AnimalCatalog)
 local AnimalRenderer = require(script.Parent.AnimalRenderer)
-local ArmSwing = require(script.Parent.ArmSwing)
+local ThrowSwing = require(script.Parent.ThrowSwing)
 
 type Throw = {
 	Flight: Types.Flight,
@@ -134,7 +134,7 @@ local function startThrow(flight: Types.Flight, thrower: Player?, catch: Types.C
 		CarriedRotation = CFrame.identity,
 	}
 	table.insert(throws, throw)
-	ArmSwing.play(thrower and thrower.Character)
+	ThrowSwing.play(thrower and thrower.Character)
 	return throw
 end
 
