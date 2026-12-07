@@ -1,5 +1,9 @@
 # Working notes
 
+## M1 closed (2026-12-07)
+
+- **Phone scaling verified:** on the iPhone 17 Pro (device simulator, landscape, 750×381), the meter, its icon and LEAVE all shrink with the HUD (`UIStyle.screenScale`). Nothing overlaps and the meter stays clear of the cash badges. A LEAVE tap exits throw mode and isn't counted as a throw. No script errors. Screenshots are in `assets/screenshots/m1-phone/`.
+
 ## M1 round 3b (2026-12-07): framing A, ground banners, bigger Lucky badge, touch layout
 
 - **Camera:** `Config.ThrowMode.Framing = "A"`, with A tuned to Right 7 / Up 14 / Back 14 / LookAhead 42 / LookRight 9. The entry swoop, the locked view and the leave swoop all read the chosen framing, including its FOV.
@@ -9,7 +13,7 @@
 - **Lucky Throw badge:** 1.5× (300×69, count pill 44).
 - **Small screens / touch:** every HUD group gets a UIScale of viewport height / 720, clamped to 0.55 (`Hud.ReferenceHeight`, `MinScale`). On touch devices the cash and $/s badges sit right of the menu column and above the thumbstick zone (`TouchMoneyLeft`, `TouchMoneyBottomScale` 0.68).
 - **Verified:** PC walking and throw mode; iPhone 17 Pro landscape (device simulator, 750×381 viewport) walking, and throw mode entered with a tap. No script errors. Screenshots are in `assets/screenshots/m1-round3b/`. Studio is back to the default viewport.
-- **Still rough on phones:** the timing meter and LEAVE button don't scale yet. In throw mode the meter sits right next to the cash badges (touching, not overlapping).
+- **Still rough on phones:** the timing meter and LEAVE button don't scale yet. In throw mode the meter sits right next to the cash badges (touching, not overlapping). *(Fixed; see "M1 closed".)*
 
 ## M1 round 3 (HUD, canyon, text, camera): built 2026-12-07, waiting on your camera pick
 
@@ -138,3 +142,4 @@ Locked by SCOPE.md §10 (UI style).
 - In the device simulator, simulated clicks arrive as `Touch` input. Set the device in Edit mode before pressing Play, and set orientation only after a device is active.
 - A freshly uploaded image can take a few seconds to appear in a playtest. Check with `ContentProvider:PreloadAsync`.
 - `screen_capture` with `camera_position` works in Play for close-ups.
+- In the device simulator, `user_mouse_input` coordinates (including `instance_path`) land scaled toward the top-left (sent 690,290 → arrived 628,270 on the iPhone 17 Pro). Small buttons near the right/bottom edge get missed. Log `InputBegan` positions and compensate.

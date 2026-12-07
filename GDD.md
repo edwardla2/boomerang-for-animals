@@ -234,7 +234,7 @@ After each milestone the user playtests and records a clip before the next one s
 
 | # | Name | Contents | Target |
 |---|------|----------|--------|
-| M1 | Feel | Throw mode (§1c), timing meter, anime throw (§1b), field with sideways animals, voxel art (§14), sleek starter boomerang (§6) | done when throwing and catching is fun with zero progression |
+| M1 | Feel | Throw mode (§1c), timing meter, anime throw (§1b), field with sideways animals, voxel art (§14), sleek starter boomerang (§6) | **done Dec 7** (throwing and catching is fun with zero progression) |
 | M2 | Catch & collect | Catch reveal (§5: dice, mutation, size), backpack, pedestals (§8), $/s, cash, saving, offline earnings | Dec 8–9 |
 | M3 | Progression | Targets + Range (§7), zone gates, all 3 zones + 21 animals, shop (boomerangs, targets, slots), floating "MAX RANGE" marker at the reach limit (Snipe-style), locked bands darker with a lock icon | Dec 10–11 |
 | M4 | Retention | Index, Lucky Throw meter, daily quests, onboarding, leaderboard, audio (§8a–8g, §10a); the HUD layout moved to M1 (SCOPE §10) | Dec 12–13 |

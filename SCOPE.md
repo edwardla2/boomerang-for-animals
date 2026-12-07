@@ -23,7 +23,7 @@ These decisions are **locked**. GDD.md holds the details and the numbers; where 
 
 ## Systems
 
-### 1. Throw mode *(M1, round 2 in progress)*
+### 1. Throw mode *(M1, done)*
 Throwing spot → THROW prompt → swoop cinematic → over-the-shoulder, locked in place → hold to aim, release on the bouncing meter → anime throw → LEAVE button. See GDD §1a–1c.
 
 ### 2. Catch reveal *(Snipe-style, full)*
@@ -137,7 +137,7 @@ Completion flags are saved so returning players never see it again.
 
 | # | Name | Contents |
 |---|------|----------|
-| M1 | Feel | Throw mode, timing meter, anime throw, field with sideways animals, voxel art, canyon decoration, full HUD layout with placeholders *(round 3 in progress)* |
+| M1 | Feel | Throw mode, timing meter, anime throw, field with sideways animals, voxel art, canyon decoration, full HUD layout with placeholders *(done Dec 7)* |
 | M2 | Catch & collect | Catch reveal (dice, mutation, size), backpack, pedestals, $/s, cash, saving, offline earnings |
 | M3 | Progression | Targets + Range, zone gates, all 3 zones + 21 animals, shop (boomerangs, targets, slots), Snipe-style floating "MAX RANGE" marker at your reach limit, locked zone bands shown darker with a lock icon |
 | M4 | Retention | Index, Lucky Throw meter, daily quests, onboarding, leaderboard, audio |
