@@ -2,9 +2,13 @@
 
 **One line:** Throw a boomerang across a field of animals walking side to side. It curves out, grabs one, and flies back carrying it. Animals sit in your pen making money every second. Spend it to throw farther and catch rarer animals.
 
-**Inspired by:** Snipe For Animals (same structure: field → pen → $/sec → range gates → new zones). **Our twist:** the boomerang *returns with the animal*. That return trip is the identity of the game, so it must feel great.
+**Locked scope:** [SCOPE.md](SCOPE.md) holds the locked decisions. This doc holds the details and numbers; if the two ever disagree, SCOPE.md wins until this doc is fixed.
 
-**Ship target:** playable public version in ~2 weeks. Speed beats polish; the "For Animals" trend is live now.
+**Reference game:** Snipe For Animals (same structure: field → pen → $/sec → range gates → new zones). When something isn't specified, do what Snipe does. **Where we deliberately differ:** a boomerang instead of a gun, a bouncing timing meter for distance, an over-the-shoulder anime-style throw, and animals that cross sideways through horizontal zone bands. **Our twist:** the boomerang *returns with the animal*. That return trip is the identity of the game, so it must feel great.
+
+**Ship target:** launch around **Dec 16**, with a Winter update about a week later (§12). That timing catches winter break.
+
+**Currency:** cash is the only in-game currency; Robux covers premium items.
 
 ---
 
@@ -13,10 +17,11 @@
 0. **Step up**: stand on the throwing spot at the front of your plot and press THROW to enter throw mode (§1c).
 1. **Aim + time**: press and hold to aim; a timing meter bounces while you hold. Release to throw at the meter's current distance (§1a).
 2. **Catch**: the boomerang flies to the target point. If an animal is there when it arrives, it's caught.
-3. **Luck roll**: on catch, roll for a mutation (Gold / Diamond / Rainbow).
-4. **Return**: the boomerang flies back carrying the animal; it goes into your backpack and auto-places into the pen if there's a free slot.
-5. **Earn**: pen animals generate $/sec.
-6. **Upgrade**: better boomerangs, training targets, pen slots → more Range → unlock the next zone → rarer animals.
+3. **Return**: the boomerang flies back carrying the animal.
+4. **Catch reveal** (§5): dice luck roll → mutation and size rolls → reveal card.
+5. **Collect**: the animal goes onto a free pedestal on your plot, or into your backpack if every pedestal is full.
+6. **Earn**: pedestal animals generate $/sec.
+7. **Upgrade**: better boomerangs, targets, more pedestals → more Range → unlock the next zone band → rarer animals.
 
 ### 1a. Throw mechanic (aim + timing meter)
 
@@ -24,7 +29,7 @@
 - **Hold to aim.** Pressing and holding (mouse or finger) enters aim mode. The aim direction follows the pointer and picks **where across the field** you throw; the target stays inside your own field.
 - **Bouncing timing meter.** While you hold, a meter sweeps 0 → max → 0 → max continuously (ping-pong). It is a big, chunky vertical bar on the left side of the screen, readable on a phone. Sweep speed and easing shape live in Config (one sweep ≈ 1.2s).
 - **Target circle.** A circle on the ground marks the target. It slides in and out along the aim direction in sync with the meter, in real time.
-- **Release throws** at the meter's current distance. The meter picks **how far**, and so which band (zone) you hit. The meter's max is your reach: in M1 it's the far edge of the Meadow band; from M2 it's capped by your Range (§3).
+- **Release throws** at the meter's current distance. The meter picks **how far**, and so which band (zone) you hit. The meter's max is your reach: in M1 it's the far edge of the Meadow band; once Range exists (M3), the meter's max reach equals your Range (§3).
 - **Timing is the skill.** Animals cross the field sideways, so you aim at a spot in their path and release so the boomerang arrives as they cross it.
 - **Catching:** catch only at the target point at the boomerang's arrival time: the animal nearest the target within the hit radius. The server validates the target and decides the catch, rewinding up to 250 ms for lag.
 - **Character:** holds a wind-up pose while you aim, and snaps through a throw on release (§1b). The meter is screen UI, not on the character.
@@ -37,7 +42,7 @@ Code-driven poses are fine; they must be snappy and exaggerated. Every timing li
 - **Release:** the arm whips through, the camera does a quick push-in, a flash pops, radial speed lines burst, and the camera follows the boomerang outward.
 - **Catch: impact frame.** A brief freeze, a high-contrast flash frame and a screen shake, then the boomerang returns carrying the animal.
 - **Miss:** the boomerang returns empty; no impact frame.
-- **M2 adds:** the dice luck roll (§5) and a reveal card for the caught animal.
+- **After the return:** the catch reveal (§5).
 
 ### 1c. Throw mode
 
@@ -54,23 +59,23 @@ Code-driven poses are fine; they must be snappy and exaggerated. Every timing li
 - **Each player owns a plot** (pen + throwing platform) with **their own wide, open field** in front of it. Fields sit side by side with a clear gap and a divider between them, so neighbouring fields never overlap. No stealing, no fighting over animals.
 - **Field:** much wider than a lane (about 100 studs across). Each zone is a **horizontal band** across the field at its own distance, with its own colour palette.
 - **Animal movement:** each animal walks **sideways** (left ↔ right) along a row inside its band, turning around at the field edges, then despawns after a few crossings. Animals never walk toward the player. Paths are deterministic from a seed, so server and clients agree on where every animal is.
-- **Throwing platform:** at the front of the plot, facing the field, with the throwing spot (§1c) on its front edge and training targets off to the side.
+- **Throwing platform:** at the front of the plot, facing the field, with the throwing spot (§1c) on its front edge and the target stand (§7) beside the spot.
 
 ## 3. Zones
 
-The field's size is fixed. **Range** is an abstract stat that gates which bands you can hit. Your reach is the far edge of the last band you've unlocked; the timing meter's max (and so the target circle) never goes past it. The gate sign of the next locked band shows how far you are from unlocking it.
+The field's size is fixed. **Range** gates the zone bands, and the meter's max reach equals your Range: the timing meter's max (and so the target circle) never goes past what your Range allows. The gate sign of the next locked band shows progress, e.g. `FOREST 640 / 1,000`.
 
 | # | Zone | Range needed | Notes |
 |---|------|--------------|-------|
 | 1 | Meadow | 0 | Start zone |
 | 2 | Forest | 1,000 | |
-| 3 | Savanna | 25,000 | **MVP ends here** |
-| 4 | Arctic | 500,000 | Post-launch update |
-| 5 | Jungle | 10,000,000 | Post-launch update |
+| 3 | Savanna | 25,000 | **Launch content ends here** |
+| 4 | Winter (Snow) | 500,000 | **Winter update (U1)**, about a week after launch, with festive animals |
+| 5 | Jungle | 10,000,000 | Later update |
 
 Each band is about 48 studs deep and spans the full field width. A sign at the near edge of each band shows `FOREST 640 / 1,000`.
 
-## 4. Animals (MVP: 21, 7 per zone)
+## 4. Animals (launch: 21, 7 per zone)
 
 Rarity spawn weights per zone: Common 60%, Uncommon 25%, Rare 10%, Epic 4%, Legendary 1%.
 
@@ -80,15 +85,23 @@ Rarity spawn weights per zone: Common 60%, Uncommon 25%, Rare 10%, Epic 4%, Lege
 | Forest | Squirrel $30/s | Hedgehog $45/s | Raccoon $100/s | Wolf $140/s | Bear $350/s | Moose $900/s | Spirit Stag $3K/s |
 | Savanna | Meerkat $600/s | Zebra $900/s | Gazelle $2K/s | Hyena $2.8K/s | Giraffe $7K/s | Lion $18K/s | Sun Elephant $60K/s |
 
-- Rarer animals move faster: Common 6 studs/s → Legendary 14 studs/s.
+- Rarer animals move faster. Walk speeds live in `Config.Rarities` (currently slow, 3–6 studs/s, to keep timing forgiving; tuned after playtests).
 - Rarity glow: Uncommon green, Rare blue, Epic purple, Legendary gold with particles.
 - Rarity tag: Rare and above float a chunky tag (**RARE** / **EPIC** / **LEGENDARY**) in the rarity colour, with the animal's name. Commons and Uncommons show no name or tag (Uncommons keep their green glow).
   - **No pile-ups:** tags that would overlap on screen stack upward so each stays readable.
   - **Fade by focus:** tags on far animals are faded until they're in your aim area (near the target circle while aiming); nearby animals' tags stay fully visible.
 - Every animal is a voxel model built from cubes (§14).
-- Legendary spawns trigger a server-wide message: "A Golden Deer appeared in Kova's field!"
+- No server-wide catch or spawn announcements at launch.
 
-## 5. Mutations (luck roll on every catch)
+## 5. Catch reveal: dice, mutation, size (Snipe-style, full)
+
+After every catch, in about 2s total. Tapping skips it after 0.5s. Bigger rarities get a bigger fanfare.
+
+1. **Dice luck roll:** 3–4 dice spin and land on multipliers that combine into **"Luck xN"**. The dice animation is what sells it.
+2. **Mutation roll** and **size roll**, both boosted by Luck xN (and by VIP, boosts and Lucky Throw).
+3. **Reveal card:** the animal spinning, its name, rarity colour, odds ("1 in 80"), mutation, size ("LARGE!") and $/s. Then "click to continue".
+
+**Mutations**
 
 | Mutation | Base chance | Income multiplier | Look |
 |----------|-------------|-------------------|------|
@@ -97,7 +110,14 @@ Rarity spawn weights per zone: Common 60%, Uncommon 25%, Rare 10%, Epic 4%, Lege
 | Diamond | 1% | x4 | cyan sparkle |
 | Rainbow | 0.1% | x10 | animated rainbow |
 
-Luck multipliers (VIP, boosts, Lucky Throw) scale these chances. Show a quick 3-dice roll animation on catch (~0.8s) so the roll feels like an event, then a reveal card for the caught animal (M2).
+**Sizes**
+
+| Size | Chance | Income | Scale |
+|------|--------|--------|-------|
+| Normal | 80% | x1 | 1.0 |
+| Large | 15% | x1.5 | 1.3 |
+| Huge | 4.5% | x3 | 1.7 |
+| Giant | 0.5% | x10 | 2.3 |
 
 ## 6. Boomerangs (shop)
 
@@ -112,18 +132,54 @@ Luck multipliers (VIP, boosts, Lucky Throw) scale these chances. Show a quick 3-
 
 **Look:** every boomerang is small (about arm's length) and sleek: a sharp, thin shape, not a toy. Each tier defines its own look in Config (body colour/material, glowing edge colour, trail colour, optional effect). The starter, **Steel Fang**, is a dark metal body with glowing neon edges and a bright light trail while it spins. Later tiers get elemental looks (fire, ice, lightning) through the same per-tier look definition.
 
-## 7. Range training
+## 7. Range via targets
 
-- Training targets sit beside the platform. Each hit on a target gives Range = `target base × boomerang multiplier`.
-- Targets are bought as upgrades: Straw ($0, +1), Wood ($1K, +5), Stone ($20K, +25), Iron ($400K, +125), Gold ($8M, +600).
+- A **target stand** sits beside the throwing spot. In throw mode you can aim at the targets instead of animals.
+- Each hit gives Range = `target tier × boomerang multiplier`.
+- Better targets are bought in the shop: Straw ($0, +1), Wood ($1K, +5), Stone ($20K, +25), Iron ($400K, +125), Gold ($8M, +600).
 - Throwing at targets uses the same throw-and-return animation, so it should still feel good.
 
-## 8. Pen
+## 8. Pen: pedestals
 
-- Starts with **6 slots**. Each extra slot costs `500 × 1.6^(slots bought)`.
-- **Equip Best** button fills the pen with your highest earners and moves the rest to the backpack.
-- Each pen animal shows a floating `$/s` label. Your total $/s floats above your avatar.
-- Selling: an animal can be sold for 60× its $/s.
+- Animals stand on **pedestals in a grid** on your plot, each with a floating `$/s` label.
+- Start with **6 pedestals**; each extra one costs `500 × 1.6^(pedestals bought)`.
+- Buttons: **Equip Best** (fills the pedestals with your highest earners, the rest go to the backpack) and **Sell** (an animal sells for 60× its $/s).
+- Clicking a pedestal shows the animal's details. Extra caught animals go to the backpack.
+- Your total $/s floats above your avatar.
+
+### 8a. Lucky Throw meter
+- **Every 15 throws**, the next throw is a Lucky Throw with **x5 luck**.
+- The counter sits top-right (like Snipe's "Lucky Snipe"). A developer product fills it instantly.
+
+### 8b. Index (collection book)
+- Index button on the left. A grid per zone shows every animal (a silhouette until caught) and which mutations you've found.
+- **Completing a zone's set** gives a permanent **+10% cash** bonus.
+
+### 8c. Daily quests
+- 3 per day from a pool: catch N animals, catch a Rare+, hit targets N times, earn $X.
+- Rewards: cash scaled to your income, plus a Lucky Throw charge. They reset at 00:00 UTC.
+
+### 8d. Shop
+- Tabs: **Boomerangs** (§6), **Targets** (§7), **Pen slots** (§8), **Passes**, **Boosts** (§10).
+- The codes box sits at the bottom of the shop.
+
+### 8e. HUD (Snipe-style layout)
+- **Left:** big Shop, Index and Quests buttons.
+- **Bottom-left:** cash, $/s and Range.
+- **Top-right:** Lucky Throw counter.
+- **In throw mode:** the zone gate progress bar.
+
+### 8f. Onboarding (arrow + 3 steps, no text walls)
+1. Arrow to the throwing spot.
+2. "Hold… release on the meter!" hint.
+3. Arrow to the pen after the first catch.
+4. Arrow to the shop when the first upgrade becomes affordable.
+
+Completion flags are saved, so returning players never see it again.
+
+### 8g. Social
+- A **leaderboard** board in the hub: top $/s and most Legendaries.
+- **Plots are visitable:** walk over and read other players' pedestals.
 
 ## 9. Economy rules
 
@@ -132,7 +188,9 @@ Luck multipliers (VIP, boosts, Lucky Throw) scale these chances. Show a quick 3-
 - Number format: 1.2K, 3.4M, 5.6B.
 - **Rebirth:** post-launch.
 
-## 10. Monetization
+## 10. Monetization (balanced)
+
+**No paywalled animals:** free players can complete everything.
 
 **Gamepasses (one-time)**
 - 2x Money: ~199 R$
@@ -141,21 +199,26 @@ Luck multipliers (VIP, boosts, Lucky Throw) scale these chances. Show a quick 3-
 - VIP (1.5x luck, chat tag, gold name): ~399 R$
 
 **Developer products (repeatable)**
-- Lucky Throw (next catch has 10x mutation luck): ~49 R$
+- Lucky Throw (fills the Lucky Throw meter instantly, §8a): ~49 R$
 - 2x Luck, 15 min: ~99 R$
-- 2x Training, 15 min: ~79 R$
+- 2x Range training, 15 min: ~79 R$
+
+**Starter pack:** one offer after the first session.
 
 **Free hooks**
-- Codes box in the shop (launch codes give 2x Money or 2x Training for 5 min).
+- Codes box at the bottom of the shop (launch codes give 2x Money or 2x Training for 5 min). A new code each time the game hits a like milestone.
 - Free chest: like the game + join the group → 2x Money for 15 min.
-- A new code each time the game hits a like milestone.
+
+### 10a. Audio
+- Upbeat music from the free Roblox library.
+- **Juicy sound effects:** throw whoosh, spin hum, catch impact, dice ticks, a reveal fanfare scaled by rarity, cash tick, button click and purchase. Audio is a big part of the anime feel.
 
 ## 11. Tech architecture
 
 **Rule #1: the server decides everything that matters.** Client sends intent; server validates and decides.
 
-- **Throw mode:** client sends `EnterThrowMode` / `LeaveThrowMode` → server checks the player is on their own throwing spot, places them on it facing the field and locks movement (or unlocks on leave, death or reset).
-- **Throw flow:** client sends `ThrowRequest(targetPoint, throwTime)` → server checks the player is in throw mode, cooldown, ownership, and that the target is in the player's field within their reach → at the boomerang's arrival time the server picks the animal nearest the target within the hit radius (rewinding up to 250 ms for lag) → server removes it from the field, rolls mutation, adds to inventory → server tells all clients to play the throw/return animation with that result. The timing meter is client-only presentation: any distance inside your reach is a legal target, so the server doesn't need to check meter timing.
+- **Throw mode:** client sends `ThrowMode(wantsIn)` → server checks the player is on their own throwing spot, places them on it facing the field and locks movement (or unlocks on leave, death or reset).
+- **Throw flow:** client sends `ThrowRequest(targetPoint, throwTime)` → server checks the player is in throw mode, cooldown, ownership, and that the target is in the player's field within their reach → at the boomerang's arrival time the server picks the animal nearest the target within the hit radius (rewinding up to 250 ms for lag) → server removes it from the field, rolls dice luck, mutation and size, adds to inventory → server tells all clients to play the throw/return animation with that result. The timing meter is client-only presentation: any distance inside your reach is a legal target, so the server doesn't need to check meter timing.
 - **Saves:** ProfileStore (session-locked). Never raw DataStore calls scattered around.
 - **Config:** every number in this doc lives in one shared `Config` module. No magic numbers in services.
 - **Purchases:** `ProcessReceipt` handled in one MonetizationService, idempotent.
@@ -167,19 +230,23 @@ Luck multipliers (VIP, boosts, Lucky Throw) scale these chances. Show a quick 3-
 
 ## 12. Milestones
 
-| # | Days | Goal | Done when |
-|---|------|------|-----------|
-| 1 | 1–3 | **Feel:** plot, field with zone bands, sideways-walking animals, throw mode (§1c), hold-to-aim + timing meter throw → curve → catch at target → return carrying animal, server-validated; anime throw + catch juice (§1b); voxel art style (§14) for the world and Meadow animals; sleek starter boomerang (§6); throw UI | Throwing and catching is fun with zero progression |
-| 2 | 4–7 | **Economy:** inventory, pen, $/s, saves, Range, training, 3 zones, 21 animals, mutations, boomerang shop | 30 minutes of play feels like real progress |
-| 3 | 8–10 | **Money + polish:** gamepasses, products, codes, free chest, tutorial arrow, mobile UI, sounds and VFX | A new player understands it in 10 seconds on a phone |
-| 4 | 11–14 | **Launch:** thumbnail (2–3 versions), icon, description, publish | It's live |
+After each milestone the user playtests and records a clip before the next one starts (SCOPE.md process rule).
+
+| # | Name | Contents | Target |
+|---|------|----------|--------|
+| M1 | Feel | Throw mode (§1c), timing meter, anime throw (§1b), field with sideways animals, voxel art (§14), sleek starter boomerang (§6) | done when throwing and catching is fun with zero progression |
+| M2 | Catch & collect | Catch reveal (§5: dice, mutation, size), backpack, pedestals (§8), $/s, cash, saving, offline earnings | Dec 8–9 |
+| M3 | Progression | Targets + Range (§7), zone gates, all 3 zones + 21 animals, shop (boomerangs, targets, slots) | Dec 10–11 |
+| M4 | Retention | Index, Lucky Throw meter, daily quests, onboarding, leaderboard, audio, HUD polish (§8a–8g, §10a) | Dec 12–13 |
+| M5 | Money & launch | Passes, products, starter pack, codes, chest, thumbnails/icon, publish (§10) | Dec 14–15, **launch ~Dec 16** |
+| U1 | Winter update | Snow zone + festive animals | ~Dec 23 |
 
 ## 13. After launch
 
 - Watch: day-1 retention, average session length, thumbnail click-through rate.
 - Ads: ~$35 test campaign after the first-minute problems are fixed; scale only if retention holds.
 - Clips of rare catches on TikTok / Shorts daily.
-- Weekly update: new zone, new animals, or an event.
+- First update: the Winter/Snow zone (U1). After that, weekly: new zone, new animals, or an event.
 
 ## 14. Art style: voxel / Lego
 

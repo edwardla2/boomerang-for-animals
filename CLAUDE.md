@@ -2,6 +2,8 @@
 
 Roblox collect/idle game. **GDD.md is the spec — read it before doing anything.**
 
+**SCOPE.md decisions are locked:** don't redesign them without the user's OK, and follow its process rule (write a 5–10 line look & feel note and wait for the OK before building anything the player can see; playtest + clip after each milestone; tune numbers in Config instead of redesigning). Where GDD.md and SCOPE.md disagree, SCOPE.md wins.
+
 ## Workflow
 - Code lives in `src/` and syncs into Studio with Rojo (`default.project.json`). Never write scripts only inside Studio; if you create something via the Studio MCP, it must also exist in `src/`.
 - The machine has no Homebrew and no sudo. Install tools user-locally (e.g. Rokit / Aftman into the home folder).
