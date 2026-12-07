@@ -78,9 +78,13 @@ end
 function PlotService.start()
 	local function onPlayer(player: Player)
 		assign(player)
-		-- Characters load only after the plot (and RespawnLocation) is set, so
-		-- every spawn lands on the player's own platform facing the lane.
+		-- Characters load only after the plot is assigned and are moved onto the
+		-- player's own platform, facing the lane (the client then aligns the camera).
 		player.CharacterAdded:Connect(function(character)
+			local plotIndex = PlotService.getPlotIndex(player)
+			if plotIndex then
+				character:PivotTo(plots[plotIndex].SpawnCFrame)
+			end
 			local humanoid = character:WaitForChild("Humanoid") :: Humanoid
 			humanoid.Died:Once(function()
 				task.delay(Players.RespawnTime, function()

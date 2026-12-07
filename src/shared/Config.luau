@@ -50,7 +50,7 @@ Config.WorldStyle = {
 	SignTextColor = Color3.fromRGB(255, 245, 220),
 	OwnerSignHeight = 12, -- above the pen floor
 	OwnerSignSize = UDim2.fromOffset(220, 50),
-	SpawnPadSize = Vector3.new(6, 0.2, 6),
+	SpawnHeightAbovePlatform = 3,
 }
 
 Config.Zones = {
@@ -140,6 +140,15 @@ Config.Animals = {
 	animal("SunElephant", "Sun Elephant", 3, "Legendary", 60_000, rgb(255, 170, 60), v3(6, 7, 9)),
 } :: { AnimalDef }
 
+-- Camera snap after each spawn (client), so the view starts looking down the lane.
+Config.Camera = {
+	SpawnBackDistance = 14,
+	SpawnHeight = 7,
+	SpawnLookAhead = 20,
+	SpawnSettleTimeout = 2, -- seconds to wait for the server to place the character
+	SpawnSettleDistance = 4, -- "placed" = within this many studs of the plot's spawn point
+}
+
 ---------------------------------------------------------------------------
 -- Animal spawning and wandering (per lane)
 ---------------------------------------------------------------------------
@@ -179,7 +188,7 @@ Config.Throw = {
 	CooldownSeconds = 1.2, -- Stick boomerang; per-boomerang values arrive with the shop (M2)
 	CooldownToleranceSeconds = 0.05, -- jitter allowance between consecutive throw times
 	MaxRewindSeconds = 0.25, -- lag compensation: oldest throw time the server accepts
-	LaunchHeight = 3, -- boomerang flight height above lane ground
+	LaunchHeight = 5, -- boomerang flight height above lane ground (about hand height on the platform)
 	MinAimDistance = 10, -- lane-local Z
 	AimEdgeMargin = 2, -- clamp aim this far inside the lane edges
 	OutboundTimeMin = 0.35, -- flight time at MinAimDistance
@@ -206,7 +215,8 @@ Config.Feel = {
 	CameraKickDuration = 0.18,
 	CatchPopScale = 1.35, -- animal scale punch when grabbed
 	CatchPopSeconds = 0.15,
-	CarryHangOffset = 2.2, -- animal hangs this far below the boomerang
+	CarryHangOffset = 0.6, -- gap between boomerang and the top of the carried animal
+	CarryMinClearance = 0.3, -- carried animal never dips closer than this to the ground
 	CarryDangleDegrees = 14,
 	CarryDangleSpeed = 9, -- radians per second
 	TrailLifetime = 0.25,
@@ -214,6 +224,13 @@ Config.Feel = {
 	ToastSeconds = 1.6,
 	BoomerangSize = Vector3.new(2.4, 0.4, 0.8),
 	BoomerangColor = Color3.fromRGB(150, 100, 55),
+}
+
+---------------------------------------------------------------------------
+-- Debug
+---------------------------------------------------------------------------
+Config.Debug = {
+	LogThrows = true, -- print own throw results on the client (turn off before launch)
 }
 
 return Config

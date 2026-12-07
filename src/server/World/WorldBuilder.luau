@@ -14,7 +14,7 @@ export type PlotParts = {
 	Model: Model,
 	Platform: BasePart,
 	PenFloor: BasePart,
-	Spawn: SpawnLocation,
+	SpawnCFrame: CFrame,
 	OwnerLabel: TextLabel,
 }
 
@@ -158,24 +158,9 @@ local function buildPlot(plotIndex: number, parent: Instance): PlotParts
 
 	local penFloor = buildPen(origin, model)
 
-	-- Per-plot spawn on the platform, facing down the lane (+Z). PlotService
-	-- points player.RespawnLocation here so character and camera start aligned.
-	local spawnTop = platform.Position + Vector3.new(0, platform.Size.Y / 2, 0)
-	local spawn = Instance.new("SpawnLocation")
-	spawn.Name = "Spawn"
-	spawn.Anchored = true
-	spawn.CanCollide = false
-	spawn.CanQuery = false
-	spawn.Transparency = 1
-	spawn.Duration = 0
-	spawn.Neutral = true
-	spawn.Size = s.SpawnPadSize
-	spawn.CFrame = CFrame.lookAt(spawnTop, spawnTop + Vector3.zAxis)
-	local decal = spawn:FindFirstChildOfClass("Decal")
-	if decal then
-		decal:Destroy()
-	end
-	spawn.Parent = model
+	-- Where characters appear: above the platform, facing down the lane (+Z).
+	local spawnTop = platform.Position + Vector3.new(0, platform.Size.Y / 2 + s.SpawnHeightAbovePlatform, 0)
+	local spawnCFrame = CFrame.lookAt(spawnTop, spawnTop + Vector3.zAxis)
 
 	local lane = Instance.new("Folder")
 	lane.Name = "Lane"
@@ -205,7 +190,7 @@ local function buildPlot(plotIndex: number, parent: Instance): PlotParts
 		Model = model,
 		Platform = platform,
 		PenFloor = penFloor,
-		Spawn = spawn,
+		SpawnCFrame = spawnCFrame,
 		OwnerLabel = label,
 	}
 end
