@@ -33,8 +33,6 @@ Config.World = {
 	PlatformSize = Vector3.new(24, 2, 14),
 	PenSize = Vector3.new(36, 1, 26),
 	PenGap = 4, -- between back of platform and front of pen
-	ZoneSignHeight = 12, -- zone 1 sign centre above the ground ...
-	ZoneSignHeightStep = 6, -- ... each later zone's sign this much higher (near and far signs don't overlap)
 }
 
 -- Look of the code-built voxel / brick world (sizes in studs).
@@ -58,11 +56,15 @@ Config.WorldStyle = {
 	PenFenceColor = Color3.fromRGB(235, 60, 60),
 	PenFenceHeight = 2.5,
 	PenFenceThickness = 1,
-	SignSize = Vector3.new(34, 10, 1), -- invisible anchor; the outlined text fills its front face
-	SignInsetX = 14, -- sign centre this far in from the field edge (overhangs the field)
-	SignMinZ = 44, -- signs sit at least this far out (the Meadow sign isn't overhead at the spot)
-	-- Signs alternate sides (zone 1 on the field's -X side, zone 2 on +X, ...) so they don't overlap
-	SignPixelsPerStud = 12, -- SurfaceGui resolution of the sign text (sets its outline weight)
+	-- Zone ground banner: a flat strip lying across each band's start edge with the
+	-- zone name on it (on the ground, so it never collides with HUD elements)
+	BannerSize = Vector3.new(88, 0.2, 9), -- X across the field, Z into the band (zone 1)
+	BannerDepths = { 9, 18, 26 }, -- Z depth per zone: far banners are deeper so they stay readable
+	BannerColor = Color3.fromRGB(35, 30, 48),
+	BannerBorder = 0.8, -- studs of black edge round the strip
+	BannerLift = 0.03, -- above the field tiles (avoids z-fighting)
+	BannerPixelsPerStud = 14, -- SurfaceGui resolution of the banner text (sets its outline weight)
+	BannerTextFill = 0.82, -- text height as a fraction of the strip depth
 	OwnerSignHeight = 12, -- above the pen floor
 	OwnerSignSize = UDim2.fromOffset(220, 50),
 	SpawnHeightAbovePlatform = 3,
@@ -337,7 +339,7 @@ Config.ThrowMode = {
 	-- Throw-mode camera, in the spot's frame (studs). Pick one with Framing.
 	--   Right/Up/Back: camera offset from the pad (right of, above, behind)
 	--   LookAhead/LookRight: it looks at this ground point in front of the pad
-	Framing = "C",
+	Framing = "A", -- picked Dec 7 (also used by the entry swoop and the leave swoop)
 	Framings = {
 		-- A: character lower-left, camera higher and pulled back
 		A = { Right = 7, Up = 14, Back = 14, LookAhead = 42, LookRight = 9, FieldOfView = 70 },
@@ -561,11 +563,18 @@ Config.Hud = {
 	ComingSoonColor = Color3.fromRGB(255, 230, 70),
 	ComingSoonSize = Vector2.new(260, 50),
 	-- Top-right: Lucky Throw badge + counter
-	LuckyBadgeSize = Vector2.new(200, 46),
+	LuckyBadgeSize = Vector2.new(300, 69), -- 1.5x the other badges
 	LuckyBadgeTop = Color3.fromRGB(255, 225, 80),
 	LuckyBadgeBottom = Color3.fromRGB(240, 160, 20),
 	LuckyText = "LUCKY THROW",
-	LuckyCountHeight = 30,
+	LuckyCountHeight = 44,
+	-- Small screens: the whole HUD scales by viewport height / ReferenceHeight (clamped)
+	ReferenceHeight = 720,
+	MinScale = 0.55,
+	-- Touch devices: cash / $/s sit above the thumbstick zone (about the lower 55% of the
+	-- screen's left side), right of the menu column
+	TouchMoneyLeft = 110, -- px
+	TouchMoneyBottomScale = 0.68, -- badge bottom, fraction of screen height up from the bottom
 }
 
 -- Lucky Throw (SCOPE §6). M1 counts real throws; the x5 luck itself lands in M4.

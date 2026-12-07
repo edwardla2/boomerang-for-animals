@@ -1,5 +1,16 @@
 # Working notes
 
+## M1 round 3b (2026-12-07): framing A, ground banners, bigger Lucky badge, touch layout
+
+- **Camera:** `Config.ThrowMode.Framing = "A"`, with A tuned to Right 7 / Up 14 / Back 14 / LookAhead 42 / LookRight 9. The entry swoop, the locked view and the leave swoop all read the chosen framing, including its FOV.
+- **Zone signs → ground banners:** each band's start edge gets a dark strip with a black edge, lying flat on the field, with the zone name in its colour (`WorldStyle.Banner*`). They're on the ground, so they never reach the HUD in walking or throw mode. Far banners are deeper (`BannerDepths` 9 / 18 / 26).
+  - A Top-face SurfaceGui lays its text along the part's Z axis, so each strip is built lengthwise in Z and turned 90°.
+  - **Limit:** from the throw camera, FOREST is only just readable and SAVANNA isn't, because flat text 70–110 studs away is very foreshortened. Tilting the banners was rejected: animal rows start 5 studs inside each band edge, so a tilted banner either clips through animals or hides the start of the next band.
+- **Lucky Throw badge:** 1.5× (300×69, count pill 44).
+- **Small screens / touch:** every HUD group gets a UIScale of viewport height / 720, clamped to 0.55 (`Hud.ReferenceHeight`, `MinScale`). On touch devices the cash and $/s badges sit right of the menu column and above the thumbstick zone (`TouchMoneyLeft`, `TouchMoneyBottomScale` 0.68).
+- **Verified:** PC walking and throw mode; iPhone 17 Pro landscape (device simulator, 750×381 viewport) walking, and throw mode entered with a tap. No script errors. Screenshots are in `assets/screenshots/m1-round3b/`. Studio is back to the default viewport.
+- **Still rough on phones:** the timing meter and LEAVE button don't scale yet. In throw mode the meter sits right next to the cash badges (touching, not overlapping).
+
 ## M1 round 3 (HUD, canyon, text, camera): built 2026-12-07, waiting on your camera pick
 
 Built as approved below. Screenshots are in `assets/screenshots/m1-round3/`.

@@ -11,6 +11,8 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local UIStyle = require(ReplicatedStorage.Shared.UIStyle)
@@ -30,6 +32,30 @@ local MENU_ICONS: { [string]: Icons.Kind } = {
 local gui: ScreenGui
 local menu: Frame
 local menuHidden = false
+local scales: { UIScale } = {} -- one per HUD group; all follow hudScale()
+
+-- Small screens shrink the whole HUD (viewport height / ReferenceHeight, clamped).
+local function hudScale(): number
+	local h = Config.Hud
+	local camera = Workspace.CurrentCamera
+	local height = if camera then camera.ViewportSize.Y else h.ReferenceHeight
+	return math.clamp(height / h.ReferenceHeight, h.MinScale, 1)
+end
+
+-- Adds a UIScale to a HUD group (it scales about the group's AnchorPoint).
+local function scaled(group: GuiObject)
+	local s = Instance.new("UIScale")
+	s.Scale = hudScale()
+	s.Parent = group
+	table.insert(scales, s)
+end
+
+local function refreshScale()
+	local value = hudScale()
+	for _, s in scales do
+		s.Scale = value
+	end
+end
 
 local function commas(n: number): string
 	local s = tostring(math.floor(n))
@@ -103,6 +129,7 @@ local function buildRange()
 	holder.Size = UDim2.fromOffset(h.RangeBarSize.X, h.RangeTextHeight + h.RangeBarGap + h.RangeBarSize.Y)
 	holder.BackgroundTransparency = 1
 	holder.Parent = gui
+	scaled(holder)
 
 	rangeLabel = UIStyle.label("")
 	rangeLabel.Name = "RangeText"
@@ -123,25 +150,35 @@ end
 ---------------------------------------------------------------------------
 -- Bottom-left: cash and $/s
 ---------------------------------------------------------------------------
+-- On touch devices the badges sit above the thumbstick, right of the menu
+-- column; otherwise in the bottom-left corner.
 local function buildMoney()
 	local h = Config.Hud
 	local size = h.MoneyBadgeSize
 	local hang = size.Y * Config.UIStyle.Badge.IconSize * Config.UIStyle.Badge.IconOverlap
-	local x = h.Margin + hang
 
-	local income, incomeValue = iconBadge("Income", "", size, h.IncomeBadgeTop, h.IncomeBadgeBottom)
-	income.Name = "Income"
-	income.AnchorPoint = Vector2.new(0, 1)
-	income.Position = UDim2.new(0, x, 1 - h.MoneyBottomScale, 0)
-	income.Parent = gui
-	incomeValue.Text = "$" .. commas(h.IncomePlaceholder) .. "/s"
+	local holder = Instance.new("Frame")
+	holder.Name = "Money"
+	holder.BackgroundTransparency = 1
+	holder.AnchorPoint = Vector2.new(0, 1)
+	holder.Size = UDim2.fromOffset(hang + size.X, size.Y * 2 + h.MoneyBadgeGap)
+	holder.Position = if UserInputService.TouchEnabled
+		then UDim2.new(0, h.TouchMoneyLeft, 1 - h.TouchMoneyBottomScale, 0)
+		else UDim2.new(0, h.Margin, 1 - h.MoneyBottomScale, 0)
+	holder.Parent = gui
+	scaled(holder)
 
 	local cash, cashValue = iconBadge("Coin", "", size, h.CashBadgeTop, h.CashBadgeBottom)
 	cash.Name = "Cash"
-	cash.AnchorPoint = Vector2.new(0, 1)
-	cash.Position = UDim2.new(0, x, 1 - h.MoneyBottomScale, -(size.Y + h.MoneyBadgeGap))
-	cash.Parent = gui
+	cash.Position = UDim2.fromOffset(hang, 0)
+	cash.Parent = holder
 	cashValue.Text = "$" .. commas(h.CashPlaceholder)
+
+	local income, incomeValue = iconBadge("Income", "", size, h.IncomeBadgeTop, h.IncomeBadgeBottom)
+	income.Name = "Income"
+	income.Position = UDim2.fromOffset(hang, size.Y + h.MoneyBadgeGap)
+	income.Parent = holder
+	incomeValue.Text = "$" .. commas(h.IncomePlaceholder) .. "/s"
 end
 
 ---------------------------------------------------------------------------
@@ -167,6 +204,7 @@ local function buildMenu()
 	menu.Size = UDim2.fromOffset(h.MenuButtonSize, count * h.MenuButtonSize + (count - 1) * h.MenuButtonGap)
 	menu.BackgroundTransparency = 1
 	menu.Parent = gui
+	scaled(menu)
 	local list = Instance.new("UIListLayout")
 	list.FillDirection = Enum.FillDirection.Vertical
 	list.Padding = UDim.new(0, h.MenuButtonGap)
@@ -236,6 +274,7 @@ local function buildLucky()
 	badge.AnchorPoint = Vector2.new(1, 0)
 	badge.Position = UDim2.new(1, -h.Margin, 0, h.Margin)
 	badge.Parent = gui
+	scaled(badge)
 	value.Size = UDim2.new(value.Size.X.Scale, value.Size.X.Offset, 0.62, 0)
 
 	luckyCount = UIStyle.countPill("", h.LuckyCountHeight)
@@ -271,6 +310,12 @@ function HudController.start()
 	buildMenu()
 	buildLucky()
 	gui.Parent = localPlayer:WaitForChild("PlayerGui")
+
+	local camera = Workspace.CurrentCamera
+	if camera then
+		camera:GetPropertyChangedSignal("ViewportSize"):Connect(refreshScale)
+	end
+	refreshScale()
 
 	RunService.RenderStepped:Connect(function()
 		setMenuHidden(ThrowModeController.isActive())

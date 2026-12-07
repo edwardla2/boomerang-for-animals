@@ -85,8 +85,8 @@ local function buildGround(parent: Instance)
 	end
 end
 
--- One plot's field: a checkerboard band per zone (own palette) and a big sign
--- per band. The canyon cliffs (CanyonBuilder) line both sides.
+-- One plot's field: a checkerboard band per zone (own palette) and a ground
+-- banner with the zone name at each band's start edge. The canyon cliffs (CanyonBuilder) line both sides.
 local function buildField(plotIndex: number, parent: Instance)
 	local w, s = Config.World, Config.WorldStyle
 	local origin = Layout.plotOrigin(plotIndex)
@@ -119,33 +119,44 @@ local function buildField(plotIndex: number, parent: Instance)
 			end
 		end
 
-		-- Big band sign at the near edge, over a cliff step (sides alternate), facing the platform (-Z):
-		-- zone-coloured outlined text on an invisible anchor (no board).
-		local sign = Instance.new("Part")
-		sign.Name = "Sign"
-		sign.Size = s.SignSize
-		-- Sides alternate so the signs don't overlap from the spot.
-		local side = if zoneIndex % 2 == 1 then -1 else 1
-		sign.Position = origin
-			+ Vector3.new(
-				side * (w.FieldWidth / 2 - s.SignInsetX),
-				w.ZoneSignHeight + (zoneIndex - 1) * w.ZoneSignHeightStep,
-				math.max(z0, s.SignMinZ)
-			)
-		sign.Transparency = 1
-		sign.Anchored = true
-		sign.CanCollide = false
-		sign.CanQuery = false
-		sign.CanTouch = false
-		sign.Parent = folder
+		-- Ground banner across the band's start edge: a dark strip with a black
+		-- edge and the zone name in its colour, readable from the throwing spot.
+		local size = Vector3.new(s.BannerSize.X, s.BannerSize.Y, s.BannerDepths[zoneIndex] or s.BannerSize.Z)
+		local center = origin + Vector3.new(0, s.BannerLift, z0 + size.Z / 2)
+		local edge = Instance.new("Part")
+		edge.Name = "BannerEdge"
+		edge.Size = size + Vector3.new(s.BannerBorder * 2, 0, s.BannerBorder * 2)
+		edge.CFrame = CFrame.new(center)
+		edge.Color = Config.UIStyle.OutlineColor
+		local banner = Instance.new("Part")
+		banner.Name = "Banner"
+		-- A Top-face SurfaceGui lays its text along the part's Z axis, so the strip is
+		-- built lengthwise in Z and turned a quarter so the text runs across the field
+		-- with its top pointing away from the platform (+Z).
+		banner.Size = Vector3.new(size.Z, size.Y, size.X)
+		banner.CFrame = CFrame.new(center + Vector3.new(0, 0.01, 0)) * CFrame.Angles(0, math.pi / 2, 0)
+		banner.Color = s.BannerColor
+		for _, p in { edge, banner } do
+			p.Material = Enum.Material.SmoothPlastic
+			p.Anchored = true
+			p.CanCollide = false
+			p.CanQuery = false
+			p.CanTouch = false
+			p.CastShadow = false
+			p.Parent = folder
+		end
 		local gui = Instance.new("SurfaceGui")
-		gui.Face = Enum.NormalId.Front
+		gui.Face = Enum.NormalId.Top
 		gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-		gui.PixelsPerStud = s.SignPixelsPerStud
+		gui.PixelsPerStud = s.BannerPixelsPerStud
 		gui.LightInfluence = 0
-		gui.Parent = sign
-		UIStyle.worldText(string.upper(zone.DisplayName), palette.SignText, s.SignSize.Y * s.SignPixelsPerStud).Parent =
-			gui
+		gui.Parent = banner
+		local textHeight = size.Z * s.BannerPixelsPerStud * s.BannerTextFill
+		local label = UIStyle.worldText(string.upper(zone.DisplayName), palette.SignText, textHeight)
+		label.AnchorPoint = Vector2.new(0.5, 0.5)
+		label.Position = UDim2.fromScale(0.5, 0.5)
+		label.Size = UDim2.fromScale(0.95, s.BannerTextFill)
+		label.Parent = gui
 	end
 
 	-- Lead-in strip between the platform and the first band.
