@@ -12,7 +12,6 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
-local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local UIStyle = require(ReplicatedStorage.Shared.UIStyle)
@@ -34,12 +33,9 @@ local menu: Frame
 local menuHidden = false
 local scales: { UIScale } = {} -- one per HUD group; all follow hudScale()
 
--- Small screens shrink the whole HUD (viewport height / ReferenceHeight, clamped).
+-- Small screens shrink the whole HUD (UIStyle.screenScale).
 local function hudScale(): number
-	local h = Config.Hud
-	local camera = Workspace.CurrentCamera
-	local height = if camera then camera.ViewportSize.Y else h.ReferenceHeight
-	return math.clamp(height / h.ReferenceHeight, h.MinScale, 1)
+	return UIStyle.screenScale()
 end
 
 -- Adds a UIScale to a HUD group (it scales about the group's AnchorPoint).
@@ -311,11 +307,9 @@ function HudController.start()
 	buildLucky()
 	gui.Parent = localPlayer:WaitForChild("PlayerGui")
 
-	local camera = Workspace.CurrentCamera
-	if camera then
-		camera:GetPropertyChangedSignal("ViewportSize"):Connect(refreshScale)
-	end
-	refreshScale()
+	UIStyle.onScreenScale(function()
+		refreshScale()
+	end)
 
 	RunService.RenderStepped:Connect(function()
 		setMenuHidden(ThrowModeController.isActive())

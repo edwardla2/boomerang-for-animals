@@ -139,7 +139,7 @@ Completion flags are saved so returning players never see it again.
 |---|------|----------|
 | M1 | Feel | Throw mode, timing meter, anime throw, field with sideways animals, voxel art, canyon decoration, full HUD layout with placeholders *(round 3 in progress)* |
 | M2 | Catch & collect | Catch reveal (dice, mutation, size), backpack, pedestals, $/s, cash, saving, offline earnings |
-| M3 | Progression | Targets + Range, zone gates, all 3 zones + 21 animals, shop (boomerangs, targets, slots) |
+| M3 | Progression | Targets + Range, zone gates, all 3 zones + 21 animals, shop (boomerangs, targets, slots), Snipe-style floating "MAX RANGE" marker at your reach limit, locked zone bands shown darker with a lock icon |
 | M4 | Retention | Index, Lucky Throw meter, daily quests, onboarding, leaderboard, audio |
 | M5 | Money & launch | Passes, products, starter pack, codes, chest, thumbnails/icon, publish |
 | U1 | Winter update | Snow zone + festive animals, about 1 week after launch |

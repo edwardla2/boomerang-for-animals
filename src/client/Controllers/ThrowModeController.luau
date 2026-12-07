@@ -247,8 +247,14 @@ local function buildUi(): Ui
 
 	local leaveButton = bigButton("LeaveButton", tm.LeaveButtonText, tm.LeaveButtonSize, tm.LeaveKey)
 	leaveButton.AnchorPoint = Vector2.new(1, 1)
-	leaveButton.Position = UDim2.new(1, -tm.LeaveButtonMargin, 1, -tm.LeaveButtonMargin)
 	leaveButton.Parent = gui
+	local leaveScale = Instance.new("UIScale")
+	leaveScale.Parent = leaveButton
+	-- Small screens: LEAVE (and THROW, via screenScale in its pulse) shrink with the HUD.
+	UIStyle.onScreenScale(function(k)
+		leaveScale.Scale = k
+		leaveButton.Position = UDim2.new(1, -tm.LeaveButtonMargin * k, 1, -tm.LeaveButtonMargin * k)
+	end)
 
 	-- Big white text with a heavy black outline, straight, centred at the top.
 	local banner = UIStyle.label(tm.BannerText)
@@ -337,7 +343,8 @@ local function update()
 		onSpot = root ~= nil and index ~= nil and Layout.isOnThrowSpot(index, root.Position, 0)
 		ui.ThrowButton.Visible = onSpot
 		if onSpot then
-			ui.ThrowScale.Scale = 1 + (tm.PulseScale - 1) * (0.5 + 0.5 * math.sin(now * tm.PulseSpeed))
+			ui.ThrowScale.Scale = UIStyle.screenScale()
+				* (1 + (tm.PulseScale - 1) * (0.5 + 0.5 * math.sin(now * tm.PulseSpeed)))
 		end
 	elseif mode == "Entering" then
 		local k = (now - modeStart) / feel.EnterSwoopSeconds

@@ -13,6 +13,7 @@
 -- Server code may use text/worldText (they don't need rendering); the rest is client UI.
 
 local TweenService = game:GetService("TweenService")
+local Workspace = game:GetService("Workspace")
 
 local Config = require(script.Parent.Config)
 local Types = require(script.Parent.Types)
@@ -156,6 +157,29 @@ end
 -- Set RichText = true on the label that shows it.
 function UIStyle.labelValue(labelText: string, value: string, valueColor: Color3?): string
 	return string.format('%s: <font color="%s">%s</font>', labelText, hex(valueColor or style().ValueColor), value)
+end
+
+---------------------------------------------------------------------------
+-- Small screens (client UI): one scale for every screen element
+---------------------------------------------------------------------------
+
+-- Viewport height / Hud.ReferenceHeight, clamped to [Hud.MinScale, 1].
+function UIStyle.screenScale(): number
+	local h = Config.Hud
+	local camera = Workspace.CurrentCamera
+	local height = if camera then camera.ViewportSize.Y else h.ReferenceHeight
+	return math.clamp(height / h.ReferenceHeight, h.MinScale, 1)
+end
+
+-- Calls `apply(scale)` now and whenever the viewport size changes.
+function UIStyle.onScreenScale(apply: (number) -> ())
+	local camera = Workspace.CurrentCamera
+	if camera then
+		camera:GetPropertyChangedSignal("ViewportSize"):Connect(function()
+			apply(UIStyle.screenScale())
+		end)
+	end
+	apply(UIStyle.screenScale())
 end
 
 ---------------------------------------------------------------------------

@@ -72,24 +72,30 @@ local function buildMeter(): MeterUi
 	bar.Label.Visible = false
 	local track = bar.Track
 	track.Name = "Meter"
-	track.Position = UDim2.new(0, m.LeftOffset, m.TopScale, 0)
-	track.Size = UDim2.new(0, m.Width, m.HeightScale, 0)
 	track.Parent = gui
 	local limit = Instance.new("UISizeConstraint")
-	limit.MinSize = Vector2.new(m.Width, m.MinHeight)
-	limit.MaxSize = Vector2.new(m.Width, m.MaxHeight)
 	limit.Parent = track
 
 	local icon = Icons.make("Boomerang")
 	icon.AnchorPoint = Vector2.new(0.5, 1)
-	icon.Position = UDim2.new(0, m.LeftOffset + m.Width / 2, m.TopScale, -m.IconGap)
-	icon.Size = UDim2.fromOffset(m.IconSize, m.IconSize)
 	icon.Parent = gui
 
 	local marker = Instance.new("Frame")
+	-- Pixel sizes follow the screen scale (small phones); the height stays a
+	-- fraction of the screen so the bar keeps its travel.
+	UIStyle.onScreenScale(function(k)
+		local width = m.Width * k
+		track.Position = UDim2.new(0, m.LeftOffset * k, m.TopScale, 0)
+		track.Size = UDim2.new(0, width, m.HeightScale, 0)
+		limit.MinSize = Vector2.new(width, m.MinHeight * k)
+		limit.MaxSize = Vector2.new(width, m.MaxHeight)
+		icon.Position = UDim2.new(0, (m.LeftOffset + m.Width / 2) * k, m.TopScale, -m.IconGap * k)
+		icon.Size = UDim2.fromOffset(m.IconSize * k, m.IconSize * k)
+		marker.Size = UDim2.new(1, 2 * m.MarkerOverhang * k, 0, m.MarkerHeight * k)
+	end)
+
 	marker.Name = "Marker"
 	marker.AnchorPoint = Vector2.new(0.5, 0.5)
-	marker.Size = UDim2.new(1, 2 * m.MarkerOverhang, 0, m.MarkerHeight)
 	marker.BackgroundColor3 = m.MarkerColor
 	marker.BorderSizePixel = 0
 	marker.ZIndex = 4
