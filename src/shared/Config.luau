@@ -30,12 +30,11 @@ Config.World = {
 	ZoneDepth = 48, -- depth (Z) of each zone band
 	ZoneCount = 3, -- zone bands built in the MVP field
 	ActiveZoneCount = 1, -- Milestone 1: only the Meadow spawns animals and can be aimed at
-	FieldEdgeHeight = 3, -- brick walls along the field sides (dividers between plots)
-	FieldEdgeWidth = 2,
 	PlatformSize = Vector3.new(24, 2, 14),
 	PenSize = Vector3.new(36, 1, 26),
 	PenGap = 4, -- between back of platform and front of pen
-	ZoneSignHeight = 10,
+	ZoneSignHeight = 12, -- zone 1 sign centre above the ground ...
+	ZoneSignHeightStep = 6, -- ... each later zone's sign this much higher (near and far signs don't overlap)
 }
 
 -- Look of the code-built voxel / brick world (sizes in studs).
@@ -59,8 +58,11 @@ Config.WorldStyle = {
 	PenFenceColor = Color3.fromRGB(235, 60, 60),
 	PenFenceHeight = 2.5,
 	PenFenceThickness = 1,
-	SignSize = Vector3.new(12, 4, 1), -- invisible anchor; the outlined text fills its front face
-	SignPixelsPerStud = 25, -- SurfaceGui resolution of the sign text (sets its outline weight)
+	SignSize = Vector3.new(34, 10, 1), -- invisible anchor; the outlined text fills its front face
+	SignInsetX = 14, -- sign centre this far in from the field edge (overhangs the field)
+	SignMinZ = 44, -- signs sit at least this far out (the Meadow sign isn't overhead at the spot)
+	-- Signs alternate sides (zone 1 on the field's -X side, zone 2 on +X, ...) so they don't overlap
+	SignPixelsPerStud = 12, -- SurfaceGui resolution of the sign text (sets its outline weight)
 	OwnerSignHeight = 12, -- above the pen floor
 	OwnerSignSize = UDim2.fromOffset(220, 50),
 	SpawnHeightAbovePlatform = 3,
@@ -69,9 +71,43 @@ Config.WorldStyle = {
 	Contrast = 0.05,
 }
 
+---------------------------------------------------------------------------
+-- Canyon around each field (SCOPE §16): stepped, checkered voxel cliffs fill
+-- the gap between neighbouring fields (shared by both) and the outer sides.
+-- Profile across the gap, from a field edge: Step1 | Step2 | Peak | Step2 | Step1.
+-- Decorations sit on the step tops, seeded so every plot looks the same.
+---------------------------------------------------------------------------
+Config.Canyon = {
+	BlockSize = 8, -- checker block edge (Z and Y); must divide every step height
+	StepWidths = { 6, 6 }, -- X width of step 1 (at the field edge) and step 2
+	StepHeights = { 16, 32 }, -- top of step 1 and step 2
+	PeakHeight = 40, -- top of the middle ridge (the rest of the gap)
+	OuterPeakWidth = 10, -- ridge width on the outermost sides (no neighbour)
+	Seed = 7,
+	-- Decoration counts per step top per zone band (scaled by band length / 48)
+	DecorPerStep = { 7, 5, 3 }, -- step 1, step 2, peak
+	MaxDecorPartsPerWall = 220, -- hard cap per wall (instance budget)
+	TrunkColor = Color3.fromRGB(120, 75, 40),
+	RockColors = { Color3.fromRGB(150, 150, 160), Color3.fromRGB(120, 120, 132) },
+	FlowerColors = {
+		Color3.fromRGB(255, 90, 120),
+		Color3.fromRGB(255, 230, 70),
+		Color3.fromRGB(255, 255, 255),
+		Color3.fromRGB(170, 110, 255),
+	},
+}
+
 -- SignText = zone colour of the band sign's outlined text (no board behind it).
-local function zonePalette(tileA: Color3, tileB: Color3, rail: Color3, signText: Color3): Types.ZonePalette
-	return { TileA = tileA, TileB = tileB, Rail = rail, SignText = signText }
+-- Canyon: cliff checker colours, leaf colour, and which decorations this zone
+-- uses (weights; kinds are built in CanyonBuilder).
+local function zonePalette(
+	tileA: Color3,
+	tileB: Color3,
+	rail: Color3,
+	signText: Color3,
+	canyon: Types.CanyonPalette
+): Types.ZonePalette
+	return { TileA = tileA, TileB = tileB, Rail = rail, SignText = signText, Canyon = canyon }
 end
 
 Config.Zones = {
@@ -83,7 +119,14 @@ Config.Zones = {
 			Color3.fromRGB(120, 220, 70),
 			Color3.fromRGB(150, 238, 95),
 			Color3.fromRGB(255, 255, 255),
-			Color3.fromRGB(150, 250, 90)
+			Color3.fromRGB(150, 250, 90),
+			{
+				CliffA = Color3.fromRGB(105, 200, 75),
+				CliffB = Color3.fromRGB(85, 175, 60),
+				Leaf = Color3.fromRGB(70, 190, 60),
+				Leaf2 = Color3.fromRGB(110, 220, 80),
+				Decor = { RoundTree = 3, Bush = 3, Flower = 5, Rock = 1 },
+			}
 		),
 	},
 	{
@@ -94,7 +137,14 @@ Config.Zones = {
 			Color3.fromRGB(30, 150, 75),
 			Color3.fromRGB(45, 175, 95),
 			Color3.fromRGB(160, 95, 45),
-			Color3.fromRGB(60, 205, 110)
+			Color3.fromRGB(60, 205, 110),
+			{
+				CliffA = Color3.fromRGB(70, 130, 70),
+				CliffB = Color3.fromRGB(55, 110, 58),
+				Leaf = Color3.fromRGB(25, 120, 60),
+				Leaf2 = Color3.fromRGB(40, 150, 75),
+				Decor = { PineTree = 4, Bush = 2, Mushroom = 3, Rock = 2 },
+			}
 		),
 	},
 	{
@@ -105,7 +155,14 @@ Config.Zones = {
 			Color3.fromRGB(250, 195, 60),
 			Color3.fromRGB(255, 220, 100),
 			Color3.fromRGB(235, 115, 40),
-			Color3.fromRGB(255, 190, 45)
+			Color3.fromRGB(255, 190, 45),
+			{
+				CliffA = Color3.fromRGB(235, 170, 95),
+				CliffB = Color3.fromRGB(210, 140, 75),
+				Leaf = Color3.fromRGB(120, 170, 50),
+				Leaf2 = Color3.fromRGB(60, 160, 70),
+				Decor = { AcaciaTree = 3, Cactus = 3, Bush = 1, Rock = 3 },
+			}
 		),
 	},
 } :: { ZoneDef }
@@ -217,19 +274,20 @@ Config.AnimalStyle = {
 	RingThickness = 0.2,
 	RingPadding = 0.8, -- glow disc diameter beyond the body footprint
 	RingTransparency = 0.55,
-	TagMinRarity = "Rare", -- floating RARE / EPIC / LEGENDARY tag + name from here up
-	TagSize = UDim2.fromOffset(150, 64),
+	TagMinRarity = "Rare", -- floating RARE / EPIC / LEGENDARY word from here up
+	-- Tag size = studs (grows up close) + px (minimum on-screen size far away)
+	TagStuds = Vector2.new(5, 1.6),
+	TagMinPx = Vector2.new(120, 38),
 	TagHeight = 2, -- studs above the body top
 	TagMaxDistance = 160,
-	TagRarityFraction = 0.55, -- share of the tag height used by the rarity word (rest: the name)
 	-- Declutter: overlapping tags stack upward on screen; far tags fade until aimed at.
 	TagStackGap = 4, -- px between stacked tags
-	TagOverlapWidth = 0.8, -- fraction of TagSize.X that counts as overlapping sideways
+	TagOverlapWidth = 0.8, -- fraction of the tag's on-screen width that counts as overlapping sideways
 	TagStackMaxSteps = 8, -- most times one tag is pushed up per frame
 	TagStackSmoothing = 14, -- per second; how fast a tag slides to its stacked spot
 	TagNearDistance = 26, -- tags within this flat distance of your launch point stay fully visible
 	TagFocusRadius = 16, -- ... as do tags within this distance of your target circle while aiming
-	TagFadedTransparency = 0.8, -- transparency of tags outside both areas
+	TagFadedTransparency = 0.45, -- transparency of tags outside both areas (light fade)
 	TagFadeSmoothing = 10, -- per second
 	HopHeight = 0.35,
 	HopsPerStud = 0.35, -- hop rate scales with walking speed
@@ -276,12 +334,18 @@ Config.ThrowMode = {
 	SpotLabelHeight = 7, -- studs above the pad
 	SpotLabelSize = UDim2.fromOffset(160, 50),
 	SpotLabelMaxDistance = 80,
-	-- Over-the-shoulder camera, in the spot's frame (studs)
-	ShoulderRight = 2.4, -- camera sits right of the character ...
-	ShoulderUp = 8, -- ... this high above the pad ...
-	ShoulderBack = 8, -- ... and this far behind the spot
-	LookAhead = 26, -- looks at the field this far in front of the spot, at ground level
-	ShoulderFieldOfView = 70,
+	-- Throw-mode camera, in the spot's frame (studs). Pick one with Framing.
+	--   Right/Up/Back: camera offset from the pad (right of, above, behind)
+	--   LookAhead/LookRight: it looks at this ground point in front of the pad
+	Framing = "C",
+	Framings = {
+		-- A: character lower-left, camera higher and pulled back
+		A = { Right = 7, Up = 14, Back = 14, LookAhead = 42, LookRight = 9, FieldOfView = 70 },
+		-- B: character centred, camera higher
+		B = { Right = 0, Up = 17, Back = 14, LookAhead = 42, LookRight = 0, FieldOfView = 70 },
+		-- C: tighter over the shoulder (close to the round-2 view)
+		C = { Right = 2.2, Up = 7, Back = 6.5, LookAhead = 28, LookRight = 0, FieldOfView = 70 },
+	} :: { [string]: Types.Framing },
 	-- Input
 	EnterKey = Enum.KeyCode.E,
 	LeaveKey = Enum.KeyCode.Q,
@@ -297,8 +361,7 @@ Config.ThrowMode = {
 	PulseSpeed = 4, -- radians per second
 	BannerText = "THROW AN ANIMAL!",
 	BannerSize = UDim2.fromScale(0.8, 0.14),
-	BannerRotation = -4, -- degrees
-	BannerTopScale = 0.17, -- banner centre, fraction of screen height (top-centre)
+	BannerTopScale = 0.31, -- banner centre, fraction of screen height (below the RANGE bar)
 }
 
 ---------------------------------------------------------------------------
@@ -403,6 +466,24 @@ Config.UIStyle = {
 			Color3.fromRGB(10, 40, 120),
 			Color3.fromRGB(15, 60, 160)
 		),
+		Shop = buttonColors( -- orange
+			Color3.fromRGB(255, 200, 70),
+			Color3.fromRGB(245, 130, 20),
+			Color3.fromRGB(120, 55, 5),
+			Color3.fromRGB(165, 75, 10)
+		),
+		Index = buttonColors( -- purple
+			Color3.fromRGB(200, 130, 255),
+			Color3.fromRGB(130, 60, 230),
+			Color3.fromRGB(55, 20, 110),
+			Color3.fromRGB(80, 30, 150)
+		),
+		Quests = buttonColors( -- green
+			Color3.fromRGB(130, 235, 90),
+			Color3.fromRGB(45, 170, 50),
+			Color3.fromRGB(15, 80, 20),
+			Color3.fromRGB(25, 110, 30)
+		),
 	} :: { [string]: Types.ButtonColors },
 	ButtonCornerRadius = UDim.new(0.5, 0), -- 0.5 of the short side = full pill
 	ButtonBorderThickness = 3, -- px
@@ -445,11 +526,59 @@ Config.UIStyle = {
 	},
 }
 
+---------------------------------------------------------------------------
+-- HUD (SCOPE §10, Snipe-style layout). Pulled into M1: values that don't exist
+-- yet are placeholders and their buttons pop "Coming soon!". Sizes in px.
+---------------------------------------------------------------------------
+Config.Hud = {
+	Margin = 14, -- px from the screen edges (below the Roblox top bar at the top)
+	-- Top-centre: "RANGE: <value>" + "NEXT: <zone>" bar
+	RangeTextHeight = 34,
+	RangeBarSize = Vector2.new(330, 34),
+	RangeBarGap = 4,
+	RangeValueColor = Color3.fromRGB(255, 70, 60),
+	RangePlaceholder = 0, -- until Range exists (M3)
+	-- Bottom-left: cash and $/s badges
+	MoneyBadgeSize = Vector2.new(190, 46),
+	MoneyBadgeGap = 12,
+	MoneyBottomScale = 0.06, -- gap under the lower badge, fraction of screen height
+	CashPlaceholder = 0, -- until cash exists (M2)
+	IncomePlaceholder = 0,
+	CashBadgeTop = Color3.fromRGB(120, 230, 95),
+	CashBadgeBottom = Color3.fromRGB(40, 160, 50),
+	IncomeBadgeTop = Color3.fromRGB(255, 220, 90),
+	IncomeBadgeBottom = Color3.fromRGB(235, 150, 20),
+	-- Left side: big square menu buttons (slide off-screen in throw mode)
+	MenuButtons = { "Shop", "Index", "Quests" },
+	MenuButtonSize = 86,
+	MenuButtonGap = 14,
+	MenuCenterScale = 0.47, -- stack centre, fraction of screen height
+	MenuCornerRadius = UDim.new(0.24, 0),
+	MenuIconFill = 0.62, -- icon size as a fraction of the button face
+	MenuLabelHeight = 24, -- px; label under the icon, overlapping the bottom edge
+	MenuSlideSeconds = 0.3,
+	ComingSoonText = "Coming soon!",
+	ComingSoonColor = Color3.fromRGB(255, 230, 70),
+	ComingSoonSize = Vector2.new(260, 50),
+	-- Top-right: Lucky Throw badge + counter
+	LuckyBadgeSize = Vector2.new(200, 46),
+	LuckyBadgeTop = Color3.fromRGB(255, 225, 80),
+	LuckyBadgeBottom = Color3.fromRGB(240, 160, 20),
+	LuckyText = "LUCKY THROW",
+	LuckyCountHeight = 30,
+}
+
+-- Lucky Throw (SCOPE §6). M1 counts real throws; the x5 luck itself lands in M4.
+Config.LuckyThrow = {
+	Every = 15, -- throws per Lucky Throw
+	Attribute = "LuckyThrowProgress", -- player attribute the server keeps (0 .. Every-1)
+}
+
 -- Timing meter: big vertical bar on the left of the screen (look in UIStyle.Bar).
 Config.Meter = {
 	Width = 70, -- px
 	-- Sits in the upper-left so it stays clear of the mobile thumbstick (bottom-left).
-	TopScale = 0.12, -- bar top, as a fraction of screen height
+	TopScale = 0.22, -- bar top, as a fraction of screen height (room for the icon above)
 	HeightScale = 0.46, -- bar height as a fraction of screen height
 	MinHeight = 140, -- px clamp so it stays readable on small phones
 	MaxHeight = 400,
@@ -457,9 +586,8 @@ Config.Meter = {
 	MarkerHeight = 10, -- px; white bar riding the top of the fill
 	MarkerOverhang = 10, -- px the marker sticks out each side of the bar
 	MarkerColor = Color3.fromRGB(255, 255, 255),
-	LabelText = "POWER", -- white outlined text inside the track, reading bottom-to-top
-	LabelThickness = 0.6, -- text height as a fraction of the bar width
-	LabelLength = 0.8, -- text length as a fraction of the bar height
+	IconSize = 54, -- px; drawn boomerang icon above the bar
+	IconGap = 8, -- px between the icon and the bar top
 }
 
 ---------------------------------------------------------------------------

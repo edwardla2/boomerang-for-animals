@@ -19,7 +19,7 @@ local Types = require(script.Parent.Types)
 
 local UIStyle = {}
 
-export type Variant = "Primary" | "Secondary"
+export type Variant = string -- key into Config.UIStyle.Buttons ("Primary", "Secondary", "Shop", ...)
 
 export type TextOptions = {
 	Color: Color3?,

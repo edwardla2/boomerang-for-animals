@@ -8,6 +8,24 @@ export type ZonePalette = {
 	TileB: Color3,
 	Rail: Color3,
 	SignText: Color3, -- zone colour of the outlined band sign text
+	Canyon: CanyonPalette,
+}
+
+export type CanyonPalette = {
+	CliffA: Color3,
+	CliffB: Color3,
+	Leaf: Color3,
+	Leaf2: Color3,
+	Decor: { [string]: number }, -- decoration kind -> weight
+}
+
+export type Framing = {
+	Right: number,
+	Up: number,
+	Back: number,
+	LookAhead: number,
+	LookRight: number,
+	FieldOfView: number,
 }
 
 export type ButtonColors = {

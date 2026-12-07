@@ -1,6 +1,44 @@
 # Working notes
 
-## Status (2026-12-07): Milestone 1 round 2 done, ready for your playtest
+## M1 round 3 (HUD, canyon, text, camera): built 2026-12-07, waiting on your camera pick
+
+Built as approved below. Screenshots are in `assets/screenshots/m1-round3/`.
+
+### Done
+- **HUD** (`HudController` + drawn `src/client/UI/Icons.luau`; settings in `Config.Hud`):
+  - **Top-centre:** "RANGE: 0" with a "NEXT: FOREST 0 / 1,000" bar. Range is a placeholder until M3; the 1,000 is real.
+  - **Bottom-left:** cash (coin) and $/s (up arrow) badges, both placeholders.
+  - **Left:** orange Shop, purple Index and green Quests buttons (cart, book and clipboard icons). Each pops "Coming soon!" and slides off-screen in throw mode.
+  - **Top-right:** Lucky Throw badge with a clover and a **real** `n/15` count. `ThrowService` keeps the count in the `LuckyThrowProgress` attribute and wraps at `Config.LuckyThrow.Every`. The x5 luck itself comes in M4.
+- **Canyon** (`src/server/World/CanyonBuilder.luau`, `Config.Canyon`, per-zone `Palette.Canyon`):
+  - Stepped checkered cliffs (16 / 32 / 40 studs) fill each 32-stud gap; neighbouring fields share one wall. The old brick walls are gone.
+  - Decorations per zone:
+    - **Meadow:** round trees, bushes, flowers.
+    - **Forest:** pines, mushrooms.
+    - **Savanna:** sandstone cliffs, acacias, cacti.
+  - **2,430 parts** for 7 walls. Whole workspace: about 4,300 parts / 6,500 instances. Decor has no collision and no stud textures. The decor cap is `MaxDecorPartsPerWall`.
+- **Text:**
+  - **Banner:** straight, centred under the RANGE bar (`BannerTopScale` 0.31), slam kept.
+  - **Meter:** "POWER" removed; a drawn boomerang icon sits above the bar. The meter moved down to `TopScale` 0.22.
+  - **Rarity tags:** one coloured word, sized in studs plus a px minimum (`TagStuds`, `TagMinPx`). Faded tags sit at 0.45 transparency.
+  - **Zone signs:** about 3× bigger (34×10 studs). They alternate sides and step up in height per zone (`ZoneSignHeightStep`), so near and far signs don't overlap. The Meadow sign sits at least 44 studs out.
+- **Camera:** three presets in `Config.ThrowMode.Framings`, chosen with `Framing`:
+  - **A:** character lower-left, camera higher and pulled back.
+  - **B:** character centred, camera higher.
+  - **C:** tight over the shoulder (default until you pick).
+
+### Verified in Studio (solo, PC)
+HUD in free mode and throw mode, the "Coming soon!" pop on Shop, the menu sliding away (Position X -120 in throw mode), a throw moving the Lucky count from 0/15 to 1/15, the meter icon, the straight banner, tags far and near, the canyon in all three zones, and all three framings. No script errors.
+
+### Not checked / rough edges
+- **Phone / device simulator:** not run. On touch, the cash badges sit where the thumbstick is (they don't block input).
+- **Free-walk camera:** at low angles the far signs still sit near the RANGE bar.
+- **Outer walls:** the outermost cliffs (left of plot 1, right of plot 6) end with a 10-stud ridge and a drop.
+
+## Round 3 note (approved 2026-12-07)
+HUD (Snipe layout, placeholders + "Coming soon!"), canyon (checkered stepped cliffs, voxel decor, per-zone palettes, instance budget in Config), text fixes (straight banner, meter icon instead of POWER, one-word rarity tags with a minimum size and lighter fade, much bigger signs), and 2–3 camera framings to pick from. Decisions: the left buttons slide away in throw mode and the meter stays left; the Lucky counter counts real throws now.
+
+## Milestone 1 round 2 (2026-12-07)
 
 GDD.md was updated first (§1–§6, §11, §12, §14), then steps 1–6.
 

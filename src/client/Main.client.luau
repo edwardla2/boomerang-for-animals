@@ -7,6 +7,7 @@ local ORDER = {
 	"ThrowPose",
 	"CatchFX",
 	"ThrowModeController",
+	"HudController",
 	"AnimalRenderer",
 	"ThrowController",
 	"AimController",

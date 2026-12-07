@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Layout = require(ReplicatedStorage.Shared.Layout)
 local UIStyle = require(ReplicatedStorage.Shared.UIStyle)
+local CanyonBuilder = require(script.Parent.CanyonBuilder)
 
 local WorldBuilder = {}
 
@@ -84,8 +85,8 @@ local function buildGround(parent: Instance)
 	end
 end
 
--- One plot's field: a checkerboard band per zone (own palette), brick walls
--- down both sides (these divide neighbouring fields), and a sign per band.
+-- One plot's field: a checkerboard band per zone (own palette) and a big sign
+-- per band. The canyon cliffs (CanyonBuilder) line both sides.
 local function buildField(plotIndex: number, parent: Instance)
 	local w, s = Config.World, Config.WorldStyle
 	local origin = Layout.plotOrigin(plotIndex)
@@ -118,28 +119,19 @@ local function buildField(plotIndex: number, parent: Instance)
 			end
 		end
 
-		-- Side walls for this band, in the zone's colour.
-		for _, side in { -1, 1 } do
-			part({
-				Name = "Wall",
-				Size = Vector3.new(w.FieldEdgeWidth, w.FieldEdgeHeight, z1 - z0),
-				Position = origin + Vector3.new(
-					side * (w.FieldWidth / 2 + w.FieldEdgeWidth / 2),
-					w.FieldEdgeHeight / 2,
-					(z0 + z1) / 2
-				),
-				Color = palette.Rail,
-				Parent = folder,
-			})
-		end
-
-		-- Band sign at the near edge, just outside the left wall, facing the platform (-Z):
+		-- Big band sign at the near edge, over a cliff step (sides alternate), facing the platform (-Z):
 		-- zone-coloured outlined text on an invisible anchor (no board).
 		local sign = Instance.new("Part")
 		sign.Name = "Sign"
 		sign.Size = s.SignSize
+		-- Sides alternate so the signs don't overlap from the spot.
+		local side = if zoneIndex % 2 == 1 then -1 else 1
 		sign.Position = origin
-			+ Vector3.new(-w.FieldWidth / 2 - w.FieldEdgeWidth - s.SignSize.X / 2, w.ZoneSignHeight, z0)
+			+ Vector3.new(
+				side * (w.FieldWidth / 2 - s.SignInsetX),
+				w.ZoneSignHeight + (zoneIndex - 1) * w.ZoneSignHeightStep,
+				math.max(z0, s.SignMinZ)
+			)
 		sign.Transparency = 1
 		sign.Anchored = true
 		sign.CanCollide = false
@@ -337,6 +329,8 @@ function WorldBuilder.build(): { PlotParts }
 	for i = 1, Config.World.PlotCount do
 		plots[i] = buildPlot(i, plotsFolder)
 	end
+	local canyonParts = CanyonBuilder.build(world)
+	print(string.format("[World] canyon: %d parts", canyonParts))
 	world.Parent = Workspace
 	return plots
 end

@@ -21,6 +21,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Layout = require(ReplicatedStorage.Shared.Layout)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local UIStyle = require(ReplicatedStorage.Shared.UIStyle)
+local Types = require(ReplicatedStorage.Shared.Types)
 local CatchFX = require(script.Parent.CatchFX)
 
 type Mode = "Free" | "Entering" | "Ready" | "Leaving"
@@ -79,13 +80,19 @@ local function rootPart(): BasePart?
 	return if root and root:IsA("BasePart") then root else nil
 end
 
--- Over-the-shoulder camera for this plot's spot.
-function ThrowModeController.shoulderCFrame(index: number): CFrame
+-- The chosen throw-mode framing (Config.ThrowMode.Framing).
+function ThrowModeController.framing(): Types.Framing
 	local tm = Config.ThrowMode
+	return tm.Framings[tm.Framing] or tm.Framings.C
+end
+
+-- Throw-mode camera for this plot's spot (optionally for a given framing).
+function ThrowModeController.shoulderCFrame(index: number, framing: Types.Framing?): CFrame
+	local f = framing or ThrowModeController.framing()
 	local spot = Layout.throwSpot(index)
 	-- Spot frame: +X local is the character's right, +Z local is behind it.
-	local eye = spot:PointToWorldSpace(Vector3.new(tm.ShoulderRight, tm.ShoulderUp, tm.ShoulderBack))
-	local target = spot:PointToWorldSpace(Vector3.new(0, 0, -tm.LookAhead))
+	local eye = spot:PointToWorldSpace(Vector3.new(f.Right, f.Up, f.Back))
+	local target = spot:PointToWorldSpace(Vector3.new(f.LookRight, 0, -f.LookAhead))
 		- Vector3.new(0, spot.Y - Config.World.GroundY, 0)
 	return CFrame.lookAt(eye, target)
 end
@@ -243,13 +250,12 @@ local function buildUi(): Ui
 	leaveButton.Position = UDim2.new(1, -tm.LeaveButtonMargin, 1, -tm.LeaveButtonMargin)
 	leaveButton.Parent = gui
 
-	-- Big white text with a heavy black outline, top-centre.
+	-- Big white text with a heavy black outline, straight, centred at the top.
 	local banner = UIStyle.label(tm.BannerText)
 	banner.Name = "Banner"
 	banner.AnchorPoint = Vector2.new(0.5, 0.5)
 	banner.Position = UDim2.fromScale(0.5, tm.BannerTopScale)
 	banner.Size = tm.BannerSize
-	banner.Rotation = tm.BannerRotation
 	banner.Visible = false
 	banner.Parent = gui
 	local bannerStroke = banner:FindFirstChild("TextOutline") :: UIStroke
@@ -342,7 +348,7 @@ local function update()
 		if camera then
 			local e = easeInOutCubic(k)
 			camera.CFrame = swoopFrom:Lerp(swoopTo, e) + Vector3.new(0, feel.EnterSwoopArc * math.sin(math.pi * e), 0)
-			camera.FieldOfView = savedFieldOfView + (tm.ShoulderFieldOfView - savedFieldOfView) * e
+			camera.FieldOfView = savedFieldOfView + (ThrowModeController.framing().FieldOfView - savedFieldOfView) * e
 		end
 		if k >= 1 then
 			setMode("Ready")
@@ -357,7 +363,8 @@ local function update()
 		if camera then
 			local e = smooth(k)
 			camera.CFrame = swoopFrom:Lerp(swoopTo, e)
-			camera.FieldOfView = tm.ShoulderFieldOfView + (savedFieldOfView - tm.ShoulderFieldOfView) * e
+			local fov = ThrowModeController.framing().FieldOfView
+			camera.FieldOfView = fov + (savedFieldOfView - fov) * e
 		end
 		if k >= 1 then
 			finishLeave()

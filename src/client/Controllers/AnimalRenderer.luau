@@ -21,8 +21,7 @@ type Tag = {
 	Billboard: BillboardGui,
 	Offset: Vector3, -- StudsOffsetWorldSpace (tag anchor above the body centre)
 	Rarity: TextLabel,
-	Name: TextLabel,
-	Strokes: { UIStroke },
+	Stroke: UIStroke,
 	Shift: number, -- px pushed up to avoid overlapping other tags (smoothed)
 	Transparency: number, -- current fade (smoothed)
 }
@@ -75,13 +74,14 @@ local function placeholderModel(def: Types.AnimalDef): Model
 	return model
 end
 
--- Floating rarity word (RARE / EPIC / LEGENDARY) in its rarity colour, with the
--- name under it: outlined world text only, no chip or board.
+-- Floating rarity word (RARE / EPIC / LEGENDARY) in its rarity colour: one
+-- bold outlined word, no board. Sized in studs plus a px minimum, so it grows
+-- up close and stays readable far away.
 local function addTag(def: Types.AnimalDef, root: BasePart, color: Color3): Tag
 	local style = Config.AnimalStyle
 	local billboard = Instance.new("BillboardGui")
 	billboard.Name = "RarityTag"
-	billboard.Size = style.TagSize
+	billboard.Size = UDim2.new(style.TagStuds.X, style.TagMinPx.X, style.TagStuds.Y, style.TagMinPx.Y)
 	billboard.StudsOffsetWorldSpace = Vector3.new(0, def.Size.Y / 2 + style.TagHeight, 0)
 	billboard.MaxDistance = style.TagMaxDistance
 	billboard.LightInfluence = 0
@@ -89,23 +89,12 @@ local function addTag(def: Types.AnimalDef, root: BasePart, color: Color3): Tag
 
 	local rarity = UIStyle.worldText(string.upper(def.Rarity), color)
 	rarity.Name = "Rarity"
-	rarity.Size = UDim2.fromScale(1, style.TagRarityFraction)
 	rarity.Parent = billboard
-
-	local name = UIStyle.worldText(def.DisplayName, Config.UIStyle.TextColor)
-	name.Name = "AnimalName"
-	name.Position = UDim2.fromScale(0, style.TagRarityFraction)
-	name.Size = UDim2.fromScale(1, 1 - style.TagRarityFraction)
-	name.Parent = billboard
 	return {
 		Billboard = billboard,
 		Offset = billboard.StudsOffsetWorldSpace,
 		Rarity = rarity,
-		Name = name,
-		Strokes = {
-			rarity:FindFirstChild("TextOutline") :: UIStroke,
-			name:FindFirstChild("TextOutline") :: UIStroke,
-		},
+		Stroke = rarity:FindFirstChild("TextOutline") :: UIStroke,
 		Shift = 0,
 		Transparency = 0,
 	}
@@ -117,10 +106,7 @@ local modelTags: { [Model]: Tag } = setmetatable({}, { __mode = "k" }) :: any
 local function setTagTransparency(tag: Tag, transparency: number)
 	tag.Transparency = transparency
 	tag.Rarity.TextTransparency = transparency
-	tag.Name.TextTransparency = transparency
-	for _, stroke in tag.Strokes do
-		stroke.Transparency = transparency
-	end
+	tag.Stroke.Transparency = transparency
 end
 
 -- Voxel model (or placeholder) + glow ring (Uncommon+), sparkles (Legendary)
@@ -251,7 +237,7 @@ local function flatDistance(a: Vector3, b: Vector3): number
 	return Vector2.new(a.X - b.X, a.Z - b.Z).Magnitude
 end
 
-type Placed = { X: number, Y: number }
+type Placed = { X: number, Y: number, W: number, H: number }
 
 -- Fade far tags (unless near the aim), then stack tags that overlap on screen:
 -- fully visible tags first, nearest first; each later tag is pushed up above
@@ -267,7 +253,7 @@ local function updateTags(dt: number)
 	local fadeK = 1 - math.exp(-style.TagFadeSmoothing * dt)
 	local slideK = 1 - math.exp(-style.TagStackSmoothing * dt)
 
-	type Candidate = { Tag: Tag, X: number, Y: number, Depth: number, Faded: boolean }
+	type Candidate = { Tag: Tag, X: number, Y: number, Depth: number, Faded: boolean, W: number, H: number }
 	local candidates: { Candidate } = {}
 	for _, entry in entries do
 		local tag = entry.Tag
@@ -290,7 +276,16 @@ local function updateTags(dt: number)
 
 		local screen, onScreen = camera:WorldToViewportPoint(pos + tag.Offset)
 		if onScreen and screen.Z <= style.TagMaxDistance then
-			table.insert(candidates, { Tag = tag, X = screen.X, Y = screen.Y, Depth = screen.Z, Faded = faded })
+			local size = tag.Billboard.AbsoluteSize
+			table.insert(candidates, {
+				Tag = tag,
+				X = screen.X,
+				Y = screen.Y,
+				Depth = screen.Z,
+				Faded = faded,
+				W = math.max(size.X, style.TagMinPx.X),
+				H = math.max(size.Y, style.TagMinPx.Y),
+			})
 		else
 			tag.Shift = 0
 		end
@@ -302,15 +297,14 @@ local function updateTags(dt: number)
 		return a.Depth < b.Depth
 	end)
 
-	local width = style.TagSize.X.Offset * style.TagOverlapWidth
-	local height = style.TagSize.Y.Offset
-	local step = height + style.TagStackGap
 	local placed: { Placed } = {}
 	for _, c in candidates do
 		local y = c.Y
 		for _ = 1, style.TagStackMaxSteps do
 			local moved = false
 			for _, p in placed do
+				local width = (c.W + p.W) / 2 * style.TagOverlapWidth
+				local step = (c.H + p.H) / 2 + style.TagStackGap
 				if math.abs(c.X - p.X) < width and math.abs(y - p.Y) < step then
 					y = p.Y - step
 					moved = true
@@ -320,10 +314,10 @@ local function updateTags(dt: number)
 				break
 			end
 		end
-		table.insert(placed, { X = c.X, Y = y })
+		table.insert(placed, { X = c.X, Y = y, W = c.W, H = c.H })
 		local tag = c.Tag
 		tag.Shift += ((c.Y - y) - tag.Shift) * slideK
-		tag.Billboard.SizeOffset = Vector2.new(0, tag.Shift / height)
+		tag.Billboard.SizeOffset = Vector2.new(0, tag.Shift / c.H)
 	end
 end
 

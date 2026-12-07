@@ -142,6 +142,10 @@ local function onThrowRequest(player: Player, clientThrowId: any, targetPoint: a
 
 	local endTime = BoomerangPath.endTime(flight)
 	state.LastStartTime = startTime
+	-- Lucky Throw counter (SCOPE §6): real throws now; the x5 luck lands in M4.
+	local lucky = Config.LuckyThrow
+	local progress = player:GetAttribute(lucky.Attribute)
+	player:SetAttribute(lucky.Attribute, ((if typeof(progress) == "number" then progress else 0) + 1) % lucky.Every)
 	table.insert(state.InFlightUntil, endTime)
 
 	if catchInfo then

@@ -21,6 +21,7 @@ local AnimalRenderer = require(script.Parent.AnimalRenderer)
 local ThrowModeController = require(script.Parent.ThrowModeController)
 local ThrowPose = require(script.Parent.ThrowPose)
 local UIStyle = require(ReplicatedStorage.Shared.UIStyle)
+local Icons = require(script.Parent.Parent.UI.Icons)
 
 type Aiming = {
 	Input: InputObject?, -- touch input being tracked (nil = mouse)
@@ -57,7 +58,8 @@ local function visualPart(name: string, size: Vector3, color: Color3): Part
 	return p
 end
 
--- Big chunky vertical POWER bar in the upper-left of the screen (UIStyle bar).
+-- Big chunky vertical timing bar on the left of the screen (UIStyle bar), with
+-- a small drawn boomerang icon above it (no text).
 local function buildMeter(): MeterUi
 	local m = Config.Meter
 	local gui = Instance.new("ScreenGui")
@@ -66,7 +68,8 @@ local function buildMeter(): MeterUi
 	gui.IgnoreGuiInset = true
 	gui.Enabled = false
 
-	local bar = UIStyle.bar(m.LabelText, true)
+	local bar = UIStyle.bar("", true)
+	bar.Label.Visible = false
 	local track = bar.Track
 	track.Name = "Meter"
 	track.Position = UDim2.new(0, m.LeftOffset, m.TopScale, 0)
@@ -77,14 +80,11 @@ local function buildMeter(): MeterUi
 	limit.MaxSize = Vector2.new(m.Width, m.MaxHeight)
 	limit.Parent = track
 
-	-- The label is rotated to read bottom-to-top, so its size swaps axes.
-	local label = bar.Label
-	local function fitLabel()
-		local size = track.AbsoluteSize
-		label.Size = UDim2.fromOffset(size.Y * m.LabelLength, size.X * m.LabelThickness)
-	end
-	track:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitLabel)
-	fitLabel()
+	local icon = Icons.make("Boomerang")
+	icon.AnchorPoint = Vector2.new(0.5, 1)
+	icon.Position = UDim2.new(0, m.LeftOffset + m.Width / 2, m.TopScale, -m.IconGap)
+	icon.Size = UDim2.fromOffset(m.IconSize, m.IconSize)
+	icon.Parent = gui
 
 	local marker = Instance.new("Frame")
 	marker.Name = "Marker"
