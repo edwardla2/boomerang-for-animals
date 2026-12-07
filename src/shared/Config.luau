@@ -154,6 +154,22 @@ Config.Spawning = {
 	WanderFrequencyMax = 0.18,
 	WanderSecondaryRatio = 0.35, -- second sine: amplitude ratio to the first
 	WanderSecondaryFrequencyScale = 2.7, -- second sine: frequency ratio to the first
+	PrewarmOnAssign = true, -- fill a new owner's lane immediately (backdated spawn times)
+	CaughtRemoveDelay = 1, -- seconds after the catch before the server deletes the replica
+	TickSeconds = 0.1, -- server spawn/despawn loop interval
+}
+
+-- Placeholder animal look (client).
+Config.AnimalStyle = {
+	HeadScale = 0.5, -- head cube edge as a fraction of the smaller body X/Y
+	RingThickness = 0.2,
+	RingPadding = 1.5, -- ring diameter beyond the body footprint
+	LabelSize = UDim2.fromOffset(140, 32),
+	LabelHeight = 1.5, -- studs above the body top
+	LabelMaxDistance = 140,
+	HopHeight = 0.35,
+	HopsPerStud = 0.35, -- hop rate scales with walking speed
+	LegendarySparkleRate = 12,
 }
 
 ---------------------------------------------------------------------------

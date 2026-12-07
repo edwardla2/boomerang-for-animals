@@ -68,6 +68,7 @@ local function release(player: Player)
 end
 
 function PlotService.init()
+	Players.CharacterAutoLoads = false
 	plots = WorldBuilder.build()
 	for _, plot in plots do
 		plot.OwnerLabel.Text = EMPTY_LABEL
@@ -77,11 +78,19 @@ end
 function PlotService.start()
 	local function onPlayer(player: Player)
 		assign(player)
-		-- A character that loaded before we assigned the plot spawned somewhere
-		-- else; respawn it so it starts on the platform facing the lane.
-		if player.Character and player.RespawnLocation then
-			player:LoadCharacter()
-		end
+		-- Characters load only after the plot (and RespawnLocation) is set, so
+		-- every spawn lands on the player's own platform facing the lane.
+		player.CharacterAdded:Connect(function(character)
+			local humanoid = character:WaitForChild("Humanoid") :: Humanoid
+			humanoid.Died:Once(function()
+				task.delay(Players.RespawnTime, function()
+					if player.Parent then
+						player:LoadCharacter()
+					end
+				end)
+			end)
+		end)
+		player:LoadCharacter()
 	end
 	Players.PlayerAdded:Connect(onPlayer)
 	Players.PlayerRemoving:Connect(release)

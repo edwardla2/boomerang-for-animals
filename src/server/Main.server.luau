@@ -1,12 +1,12 @@
 --!strict
--- Server entry point: init every service (no cross-service calls yet), then start them.
+-- Server entry point. init(): create state and wire listeners. start(): begin work.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 
 local Services = script.Parent.Services
-local ORDER = { "PlotService" }
+local ORDER = { "PlotService", "LaneService" }
 
 Remotes.init()
 
