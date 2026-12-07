@@ -44,7 +44,7 @@ Config.World = {
 Config.WorldStyle = {
 	BlockMaterial = Enum.Material.SmoothPlastic,
 	StudTexture = "rbxassetid://137443881193431",
-	StudSize = 1, -- studs per stud-bump tile edge (1 = classic Roblox stud scale)
+	StudSize = 0.5, -- studs per stud-bump tile edge (small, fine texture; was 2)
 	StudTransparency = 0, -- texture alpha already holds the shading
 	TileSize = 8, -- field checkerboard tile edge (must divide FieldWidth and ZoneDepth)
 	GroundTileSize = 16, -- checkerboard outside the fields
@@ -231,6 +231,15 @@ Config.AnimalStyle = {
 	TagMaxDistance = 160,
 	TagChipFraction = 0.55, -- share of the tag height used by the rarity chip
 	TagStrokeThickness = 3,
+	-- Declutter: overlapping tags stack upward on screen; far tags fade until aimed at.
+	TagStackGap = 4, -- px between stacked tags
+	TagOverlapWidth = 0.8, -- fraction of TagSize.X that counts as overlapping sideways
+	TagStackMaxSteps = 8, -- most times one tag is pushed up per frame
+	TagStackSmoothing = 14, -- per second; how fast a tag slides to its stacked spot
+	TagNearDistance = 26, -- tags within this flat distance of your launch point stay fully visible
+	TagFocusRadius = 16, -- ... as do tags within this distance of your target circle while aiming
+	TagFadedTransparency = 0.8, -- transparency of tags outside both areas
+	TagFadeSmoothing = 10, -- per second
 	HopHeight = 0.35,
 	HopsPerStud = 0.35, -- hop rate scales with walking speed
 	LegendarySparkleRate = 12,

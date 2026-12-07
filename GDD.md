@@ -185,7 +185,7 @@ Luck multipliers (VIP, boosts, Lucky Throw) scale these chances. Show a quick 3-
 
 The look is blocky toy bricks, in the same family as Snipe For Animals.
 
-- **Blocks:** studded block textures on top faces; everything reads as stacked bricks. Studs are small (classic Roblox scale, about 1 stud each), a fine texture, not big bumps.
+- **Blocks:** studded block textures on top faces; everything reads as stacked bricks. Studs are small (about half a stud each): a fine texture, not big bumps.
 - **Ground:** checkerboard tiles (two shades per zone band).
 - **Colour:** very saturated. Each zone has its own palette (ground pair, rails, signs, props): Meadow bright greens, Forest deep greens and browns, Savanna yellows and oranges.
 - **Animals:** voxel models built from cubes in code. One module builds each animal from a small block layout (offsets, sizes, colour keys) plus a palette; no mesh assets. Rarity shows as a floating tag (§4).

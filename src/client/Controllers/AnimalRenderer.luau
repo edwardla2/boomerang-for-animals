@@ -3,16 +3,28 @@
 -- computed locally each frame from server time, so movement is smooth and
 -- matches the server's hit tests exactly.
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Types = require(ReplicatedStorage.Shared.Types)
+local Layout = require(ReplicatedStorage.Shared.Layout)
 local AnimalPath = require(ReplicatedStorage.Shared.AnimalPath)
 local AnimalCatalog = require(ReplicatedStorage.Shared.AnimalCatalog)
 local VoxelArt = require(ReplicatedStorage.Shared.VoxelArt)
 local VoxelBuilder = require(ReplicatedStorage.Shared.VoxelBuilder)
+
+type Tag = {
+	Billboard: BillboardGui,
+	Offset: Vector3, -- StudsOffsetWorldSpace (tag anchor above the body centre)
+	Chip: TextLabel,
+	Name: TextLabel,
+	Strokes: { UIStroke },
+	Shift: number, -- px pushed up to avoid overlapping other tags (smoothed)
+	Transparency: number, -- current fade (smoothed)
+}
 
 type Entry = {
 	Def: Types.AnimalDef,
@@ -20,12 +32,14 @@ type Entry = {
 	Model: Model,
 	Source: Configuration,
 	Shown: boolean,
+	Tag: Tag?,
 }
 
 local AnimalRenderer = {}
 
 local entries: { [string]: Entry } = {}
 local container: Folder
+local focusPoint: Vector3? = nil -- target circle while aiming
 
 local function basePart(name: string, size: Vector3, color: Color3): Part
 	local p = Instance.new("Part")
@@ -60,17 +74,18 @@ local function placeholderModel(def: Types.AnimalDef): Model
 	return model
 end
 
-local function outline(parent: Instance, thickness: number)
+local function outline(parent: Instance, thickness: number): UIStroke
 	local stroke = Instance.new("UIStroke")
 	stroke.Color = Config.UI.OutlineColor
 	stroke.Thickness = thickness
 	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
 	stroke.LineJoinMode = Enum.LineJoinMode.Round
 	stroke.Parent = parent
+	return stroke
 end
 
 -- Floating rarity chip (RARE / EPIC / LEGENDARY) with the name under it.
-local function addTag(def: Types.AnimalDef, root: BasePart, color: Color3)
+local function addTag(def: Types.AnimalDef, root: BasePart, color: Color3): Tag
 	local style = Config.AnimalStyle
 	local billboard = Instance.new("BillboardGui")
 	billboard.Name = "RarityTag"
@@ -103,7 +118,7 @@ local function addTag(def: Types.AnimalDef, root: BasePart, color: Color3)
 	padding.PaddingTop = UDim.new(0.12, 0)
 	padding.PaddingBottom = UDim.new(0.08, 0)
 	padding.Parent = chip
-	outline(chip, style.TagStrokeThickness - 1)
+	local chipText = outline(chip, style.TagStrokeThickness - 1)
 
 	local name = Instance.new("TextLabel")
 	name.Name = "AnimalName"
@@ -115,7 +130,29 @@ local function addTag(def: Types.AnimalDef, root: BasePart, color: Color3)
 	name.TextScaled = true
 	name.TextColor3 = Config.UI.TextColor
 	name.Parent = billboard
-	outline(name, style.TagStrokeThickness - 1)
+	local nameText = outline(name, style.TagStrokeThickness - 1)
+	return {
+		Billboard = billboard,
+		Offset = billboard.StudsOffsetWorldSpace,
+		Chip = chip,
+		Name = name,
+		Strokes = { border, chipText, nameText },
+		Shift = 0,
+		Transparency = 0,
+	}
+end
+
+-- Tag built into each model (weak keys: forgotten when the model is collected).
+local modelTags: { [Model]: Tag } = setmetatable({}, { __mode = "k" }) :: any
+
+local function setTagTransparency(tag: Tag, transparency: number)
+	tag.Transparency = transparency
+	tag.Chip.BackgroundTransparency = transparency
+	tag.Chip.TextTransparency = transparency
+	tag.Name.TextTransparency = transparency
+	for _, stroke in tag.Strokes do
+		stroke.Transparency = transparency
+	end
 end
 
 -- Voxel model (or placeholder) + glow ring (Uncommon+), sparkles (Legendary)
@@ -150,7 +187,7 @@ function AnimalRenderer.buildModel(def: Types.AnimalDef): Model
 	end
 
 	if AnimalRenderer.hasTag(def) then
-		addTag(def, root, rarity.GlowColor or Config.UI.TextColor)
+		modelTags[model] = addTag(def, root, rarity.GlowColor or Config.UI.TextColor)
 	end
 	return model
 end
@@ -201,12 +238,14 @@ local function add(source: Instance)
 		warn("[AnimalRenderer] unknown kind", kind)
 		return
 	end
+	local model = AnimalRenderer.buildModel(def)
 	entries[source.Name] = {
 		Def = def,
 		Path = AnimalPath.new(plot, zone, speed, seed, spawnTime),
-		Model = AnimalRenderer.buildModel(def),
+		Model = model,
 		Source = source,
 		Shown = false,
+		Tag = modelTags[model],
 	}
 end
 
@@ -226,10 +265,101 @@ function AnimalRenderer.take(animalId: string): Model?
 		return nil
 	end
 	entries[animalId] = nil
+	local tag = entry.Tag
+	if tag then
+		-- The carried animal's tag goes back to its plain, fully visible look.
+		tag.Billboard.SizeOffset = Vector2.zero
+		setTagTransparency(tag, 0)
+	end
 	return entry.Model
 end
 
-local function render()
+-- Point the player is aiming at (nil when not aiming). Tags near it stay fully visible.
+function AnimalRenderer.setFocus(point: Vector3?)
+	focusPoint = point
+end
+
+local function flatDistance(a: Vector3, b: Vector3): number
+	return Vector2.new(a.X - b.X, a.Z - b.Z).Magnitude
+end
+
+type Placed = { X: number, Y: number }
+
+-- Fade far tags (unless near the aim), then stack tags that overlap on screen:
+-- fully visible tags first, nearest first; each later tag is pushed up above
+-- any already-placed tag it would overlap.
+local function updateTags(dt: number)
+	local style = Config.AnimalStyle
+	local camera = Workspace.CurrentCamera
+	if not camera then
+		return
+	end
+	local plotIndex = Players.LocalPlayer:GetAttribute("PlotIndex")
+	local home = if typeof(plotIndex) == "number" then Layout.launchPoint(plotIndex) else nil
+	local fadeK = 1 - math.exp(-style.TagFadeSmoothing * dt)
+	local slideK = 1 - math.exp(-style.TagStackSmoothing * dt)
+
+	type Candidate = { Tag: Tag, X: number, Y: number, Depth: number, Faded: boolean }
+	local candidates: { Candidate } = {}
+	for _, entry in entries do
+		local tag = entry.Tag
+		if not tag or not entry.Shown then
+			continue
+		end
+		local root = entry.Model.PrimaryPart
+		if not root then
+			continue
+		end
+		local pos = root.Position
+		local near = home ~= nil and flatDistance(pos, home) <= style.TagNearDistance
+		local focused = focusPoint ~= nil and flatDistance(pos, focusPoint) <= style.TagFocusRadius
+		local faded = not (near or focused)
+		local goal = if faded then style.TagFadedTransparency else 0
+		local transparency = tag.Transparency + (goal - tag.Transparency) * fadeK
+		if math.abs(transparency - tag.Transparency) > 1e-3 then
+			setTagTransparency(tag, transparency)
+		end
+
+		local screen, onScreen = camera:WorldToViewportPoint(pos + tag.Offset)
+		if onScreen and screen.Z <= style.TagMaxDistance then
+			table.insert(candidates, { Tag = tag, X = screen.X, Y = screen.Y, Depth = screen.Z, Faded = faded })
+		else
+			tag.Shift = 0
+		end
+	end
+	table.sort(candidates, function(a, b)
+		if a.Faded ~= b.Faded then
+			return not a.Faded
+		end
+		return a.Depth < b.Depth
+	end)
+
+	local width = style.TagSize.X.Offset * style.TagOverlapWidth
+	local height = style.TagSize.Y.Offset
+	local step = height + style.TagStackGap
+	local placed: { Placed } = {}
+	for _, c in candidates do
+		local y = c.Y
+		for _ = 1, style.TagStackMaxSteps do
+			local moved = false
+			for _, p in placed do
+				if math.abs(c.X - p.X) < width and math.abs(y - p.Y) < step then
+					y = p.Y - step
+					moved = true
+				end
+			end
+			if not moved then
+				break
+			end
+		end
+		table.insert(placed, { X = c.X, Y = y })
+		local tag = c.Tag
+		tag.Shift += ((c.Y - y) - tag.Shift) * slideK
+		tag.Billboard.SizeOffset = Vector2.new(0, tag.Shift / height)
+	end
+end
+
+local function render(dt: number)
 	local t = Workspace:GetServerTimeNow()
 	for _, entry in entries do
 		local caughtAt = entry.Source:GetAttribute("CaughtAt")
@@ -251,6 +381,7 @@ local function render()
 			entry.Shown = false
 		end
 	end
+	updateTags(dt)
 end
 
 function AnimalRenderer.start()

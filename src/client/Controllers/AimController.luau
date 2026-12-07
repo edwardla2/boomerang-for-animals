@@ -17,6 +17,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Layout = require(ReplicatedStorage.Shared.Layout)
 local BoomerangPath = require(ReplicatedStorage.Shared.BoomerangPath)
 local ThrowController = require(script.Parent.ThrowController)
+local AnimalRenderer = require(script.Parent.AnimalRenderer)
 
 type Aiming = {
 	Input: InputObject?, -- touch input being tracked (nil = mouse)
@@ -228,6 +229,7 @@ local function finish(throwIt: boolean)
 	end
 	aiming = nil
 	setVisible(false, nil)
+	AnimalRenderer.setFocus(nil)
 	local camera = Workspace.CurrentCamera
 	if state.SavedCameraType and camera then
 		camera.CameraType = state.SavedCameraType
@@ -263,6 +265,7 @@ local function update(folder: Instance)
 	end
 
 	setVisible(true, folder)
+	AnimalRenderer.setFocus(target)
 	local ready = state.MeterStart ~= nil
 	local color = if ready then meterColor(value) else Config.Meter.CooldownColor
 	circle.Color = color
