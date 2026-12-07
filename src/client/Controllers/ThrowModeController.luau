@@ -20,6 +20,7 @@ local Workspace = game:GetService("Workspace")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Layout = require(ReplicatedStorage.Shared.Layout)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
+local UIStyle = require(ReplicatedStorage.Shared.UIStyle)
 local CatchFX = require(script.Parent.CatchFX)
 
 type Mode = "Free" | "Entering" | "Ready" | "Leaving"
@@ -203,67 +204,21 @@ end
 ---------------------------------------------------------------------------
 -- UI
 ---------------------------------------------------------------------------
-local function corner(parent: Instance, radius: number)
-	local c = Instance.new("UICorner")
-	c.CornerRadius = UDim.new(0, radius)
-	c.Parent = parent
-end
-
-local function stroke(parent: Instance, thickness: number, mode_: Enum.ApplyStrokeMode): UIStroke
-	local s = Instance.new("UIStroke")
-	s.Color = Config.UI.OutlineColor
-	s.Thickness = thickness
-	s.ApplyStrokeMode = mode_
-	s.LineJoinMode = Enum.LineJoinMode.Round
-	s.Parent = parent
-	return s
-end
-
-local function bigButton(name: string, text: string, color: Color3, size: UDim2, key: Enum.KeyCode): TextButton
+-- Red primary pill button with a small blue key pill on its top-right corner
+-- (keyboard players only).
+local function bigButton(name: string, text: string, size: UDim2, key: Enum.KeyCode): TextButton
 	local tm = Config.ThrowMode
-	local button = Instance.new("TextButton")
+	local button = UIStyle.button("Primary", text, size).Button
 	button.Name = name
-	button.Size = size
-	button.BackgroundColor3 = color
-	button.AutoButtonColor = true
-	button.Text = ""
 	button.Visible = false
-	corner(button, tm.ButtonCornerRadius)
-	stroke(button, tm.ButtonOutlineThickness, Enum.ApplyStrokeMode.Border)
 
-	local label = Instance.new("TextLabel")
-	label.Name = "Label"
-	label.AnchorPoint = Vector2.new(0.5, 0.5)
-	label.Position = UDim2.fromScale(0.5, 0.54)
-	label.Size = UDim2.fromScale(0.84, 0.72)
-	label.BackgroundTransparency = 1
-	label.Text = text
-	label.Font = Config.UI.HeadingFont
-	label.TextScaled = true
-	label.TextColor3 = Config.UI.TextColor
-	label.Parent = button
-	stroke(label, Config.UI.TextStrokeThickness, Enum.ApplyStrokeMode.Contextual)
-
-	-- Key hint badge on the top-right corner (keyboard players only).
 	if UserInputService.KeyboardEnabled then
-		local hint = Instance.new("TextLabel")
+		local hint = UIStyle.pill("Secondary", key.Name, tm.KeyHintSize).Root
 		hint.Name = "KeyHint"
 		hint.AnchorPoint = Vector2.new(0.5, 0.5)
-		hint.Position = UDim2.new(1, -6, 0, 6)
-		hint.Size = UDim2.fromOffset(tm.KeyHintSize, tm.KeyHintSize)
-		hint.BackgroundColor3 = Config.UI.TextColor
-		hint.Text = key.Name
-		hint.Font = Config.UI.HeadingFont
-		hint.TextScaled = true
-		hint.TextColor3 = Config.UI.OutlineColor
-		hint.ZIndex = 2
-		hint.Parent = button
-		corner(hint, 8)
-		stroke(hint, 3, Enum.ApplyStrokeMode.Border)
-		local hintPadding = Instance.new("UIPadding")
-		hintPadding.PaddingTop = UDim.new(0.18, 0)
-		hintPadding.PaddingBottom = UDim.new(0.08, 0)
-		hintPadding.Parent = hint
+		hint.Position = UDim2.new(1, -10, 0, 4)
+		hint.ZIndex = 4 -- above the big button's lip and face (siblings in Content)
+		hint.Parent = button:FindFirstChild("Content")
 	end
 	return button
 end
@@ -276,34 +231,28 @@ local function buildUi(): Ui
 	gui.IgnoreGuiInset = true
 	gui.DisplayOrder = 5
 
-	local throwButton =
-		bigButton("ThrowButton", tm.ThrowButtonText, tm.ThrowButtonColor, tm.ThrowButtonSize, tm.EnterKey)
+	local throwButton = bigButton("ThrowButton", tm.ThrowButtonText, tm.ThrowButtonSize, tm.EnterKey)
 	throwButton.AnchorPoint = Vector2.new(0.5, 1)
 	throwButton.Position = UDim2.fromScale(0.5, 1 - tm.ThrowButtonBottom)
 	throwButton.Parent = gui
 	local throwScale = Instance.new("UIScale")
 	throwScale.Parent = throwButton
 
-	local leaveButton =
-		bigButton("LeaveButton", tm.LeaveButtonText, tm.LeaveButtonColor, tm.LeaveButtonSize, tm.LeaveKey)
+	local leaveButton = bigButton("LeaveButton", tm.LeaveButtonText, tm.LeaveButtonSize, tm.LeaveKey)
 	leaveButton.AnchorPoint = Vector2.new(1, 1)
 	leaveButton.Position = UDim2.new(1, -tm.LeaveButtonMargin, 1, -tm.LeaveButtonMargin)
 	leaveButton.Parent = gui
 
-	local banner = Instance.new("TextLabel")
+	-- Big white text with a heavy black outline, top-centre.
+	local banner = UIStyle.label(tm.BannerText)
 	banner.Name = "Banner"
 	banner.AnchorPoint = Vector2.new(0.5, 0.5)
 	banner.Position = UDim2.fromScale(0.5, tm.BannerTopScale)
 	banner.Size = tm.BannerSize
-	banner.BackgroundTransparency = 1
-	banner.Text = tm.BannerText
-	banner.Font = Config.UI.HeadingFont
-	banner.TextScaled = true
-	banner.TextColor3 = tm.BannerColor
 	banner.Rotation = tm.BannerRotation
 	banner.Visible = false
 	banner.Parent = gui
-	local bannerStroke = stroke(banner, tm.BannerStrokeThickness, Enum.ApplyStrokeMode.Contextual)
+	local bannerStroke = banner:FindFirstChild("TextOutline") :: UIStroke
 	local bannerScale = Instance.new("UIScale")
 	bannerScale.Parent = banner
 

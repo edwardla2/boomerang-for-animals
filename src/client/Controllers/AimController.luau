@@ -20,6 +20,7 @@ local ThrowController = require(script.Parent.ThrowController)
 local AnimalRenderer = require(script.Parent.AnimalRenderer)
 local ThrowModeController = require(script.Parent.ThrowModeController)
 local ThrowPose = require(script.Parent.ThrowPose)
+local UIStyle = require(ReplicatedStorage.Shared.UIStyle)
 
 type Aiming = {
 	Input: InputObject?, -- touch input being tracked (nil = mouse)
@@ -29,7 +30,7 @@ type Aiming = {
 
 type MeterUi = {
 	Gui: ScreenGui,
-	Fill: Frame,
+	Bar: UIStyle.Bar,
 	Marker: Frame,
 }
 
@@ -56,22 +57,7 @@ local function visualPart(name: string, size: Vector3, color: Color3): Part
 	return p
 end
 
-local function corner(parent: Instance, radius: number)
-	local c = Instance.new("UICorner")
-	c.CornerRadius = UDim.new(0, radius)
-	c.Parent = parent
-end
-
-local function outline(parent: Instance, thickness: number, mode: Enum.ApplyStrokeMode)
-	local stroke = Instance.new("UIStroke")
-	stroke.Color = Config.UI.OutlineColor
-	stroke.Thickness = thickness
-	stroke.ApplyStrokeMode = mode
-	stroke.LineJoinMode = Enum.LineJoinMode.Round
-	stroke.Parent = parent
-end
-
--- Big chunky vertical bar in the upper-left of the screen, label on top.
+-- Big chunky vertical POWER bar in the upper-left of the screen (UIStyle bar).
 local function buildMeter(): MeterUi
 	local m = Config.Meter
 	local gui = Instance.new("ScreenGui")
@@ -80,68 +66,44 @@ local function buildMeter(): MeterUi
 	gui.IgnoreGuiInset = true
 	gui.Enabled = false
 
-	local holder = Instance.new("Frame")
-	holder.Name = "Holder"
-	holder.Position = UDim2.new(0, m.LeftOffset, m.TopScale, m.LabelHeight + m.OutlineThickness + 4)
-	holder.Size = UDim2.new(0, m.Width, m.HeightScale, 0)
-	holder.BackgroundTransparency = 1
-	holder.Parent = gui
+	local bar = UIStyle.bar(m.LabelText, true)
+	local track = bar.Track
+	track.Name = "Meter"
+	track.Position = UDim2.new(0, m.LeftOffset, m.TopScale, 0)
+	track.Size = UDim2.new(0, m.Width, m.HeightScale, 0)
+	track.Parent = gui
 	local limit = Instance.new("UISizeConstraint")
 	limit.MinSize = Vector2.new(m.Width, m.MinHeight)
 	limit.MaxSize = Vector2.new(m.Width, m.MaxHeight)
-	limit.Parent = holder
+	limit.Parent = track
 
-	local bar = Instance.new("Frame")
-	bar.Name = "Bar"
-	bar.Size = UDim2.fromScale(1, 1)
-	bar.BackgroundColor3 = m.BackColor
-	bar.BorderSizePixel = 0
-	bar.Parent = holder
-	corner(bar, m.CornerRadius)
-	outline(bar, m.OutlineThickness, Enum.ApplyStrokeMode.Border)
-
-	local inner = Instance.new("Frame")
-	inner.Name = "Inner"
-	inner.Position = UDim2.fromOffset(m.Padding, m.Padding)
-	inner.Size = UDim2.new(1, -2 * m.Padding, 1, -2 * m.Padding)
-	inner.BackgroundTransparency = 1
-	inner.Parent = bar
-
-	local fill = Instance.new("Frame")
-	fill.Name = "Fill"
-	fill.AnchorPoint = Vector2.new(0, 1)
-	fill.Position = UDim2.fromScale(0, 1)
-	fill.Size = UDim2.fromScale(1, 0)
-	fill.BorderSizePixel = 0
-	fill.Parent = inner
-	corner(fill, m.CornerRadius - m.Padding)
+	-- The label is rotated to read bottom-to-top, so its size swaps axes.
+	local label = bar.Label
+	local function fitLabel()
+		local size = track.AbsoluteSize
+		label.Size = UDim2.fromOffset(size.Y * m.LabelLength, size.X * m.LabelThickness)
+	end
+	track:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitLabel)
+	fitLabel()
 
 	local marker = Instance.new("Frame")
 	marker.Name = "Marker"
 	marker.AnchorPoint = Vector2.new(0.5, 0.5)
-	marker.Size = UDim2.new(1, 2 * (m.Padding + m.MarkerOverhang), 0, m.MarkerHeight)
+	marker.Size = UDim2.new(1, 2 * m.MarkerOverhang, 0, m.MarkerHeight)
 	marker.BackgroundColor3 = m.MarkerColor
 	marker.BorderSizePixel = 0
-	marker.ZIndex = 2
-	marker.Parent = inner
-	corner(marker, m.MarkerHeight // 2)
-	outline(marker, m.OutlineThickness * 0.6, Enum.ApplyStrokeMode.Border)
-
-	local label = Instance.new("TextLabel")
-	label.Name = "Label"
-	label.AnchorPoint = Vector2.new(0.5, 1)
-	label.Position = UDim2.new(0.5, 0, 0, -(m.OutlineThickness + 4))
-	label.Size = UDim2.new(2, 0, 0, m.LabelHeight)
-	label.BackgroundTransparency = 1
-	label.Text = m.LabelText
-	label.Font = Config.UI.HeadingFont
-	label.TextScaled = true
-	label.TextColor3 = Config.UI.TextColor
-	label.Parent = holder
-	outline(label, Config.UI.TextStrokeThickness, Enum.ApplyStrokeMode.Contextual)
+	marker.ZIndex = 4
+	marker.Parent = bar.Fill.Parent
+	local markerCorner = Instance.new("UICorner")
+	markerCorner.CornerRadius = UDim.new(0.5, 0)
+	markerCorner.Parent = marker
+	local markerStroke = Instance.new("UIStroke")
+	markerStroke.Color = Config.UIStyle.OutlineColor
+	markerStroke.Thickness = Config.UIStyle.Bar.StrokeThickness * 0.75
+	markerStroke.Parent = marker
 
 	gui.Parent = localPlayer:WaitForChild("PlayerGui")
-	return { Gui = gui, Fill = fill, Marker = marker }
+	return { Gui = gui, Bar = bar, Marker = marker }
 end
 
 local function buildVisuals()
@@ -176,15 +138,6 @@ function AimController.meterValue(elapsed: number): number
 		return (1 - math.cos(math.pi * phase)) / 2
 	end
 	return 1 - math.abs(phase % 2 - 1)
-end
-
--- Fill colour for a meter value: bottom -> mid -> top stops.
-local function meterColor(value: number): Color3
-	local m = Config.Meter
-	if value < 0.5 then
-		return m.FillBottomColor:Lerp(m.FillMidColor, value * 2)
-	end
-	return m.FillMidColor:Lerp(m.FillTopColor, value * 2 - 1)
 end
 
 -- Ground point under the pointer. Mouse uses viewport coordinates
@@ -260,8 +213,7 @@ local function update(folder: Instance)
 	setVisible(true, folder)
 	AnimalRenderer.setFocus(target)
 	local ready = state.MeterStart ~= nil
-	local color = if ready then meterColor(value) else Config.Meter.CooldownColor
-	circle.Color = color
+	circle.Color = if ready then UIStyle.barColor(value) else Config.UIStyle.Bar.CooldownColor
 	circle.CFrame = CFrame.new(target.X, Config.World.GroundY + aim.CircleThickness / 2, target.Z)
 		* CFrame.Angles(0, 0, math.pi / 2)
 
@@ -270,8 +222,11 @@ local function update(folder: Instance)
 		dot.CFrame = CFrame.new(BoomerangPath.outboundPointAtAlpha(preview, aim.PreviewFraction * i / #dots))
 	end
 
-	meterUi.Fill.Size = UDim2.fromScale(1, if ready then value else 1)
-	meterUi.Fill.BackgroundColor3 = color
+	if ready then
+		UIStyle.setBar(meterUi.Bar, value)
+	else
+		UIStyle.setBar(meterUi.Bar, 1, Config.UIStyle.Bar.CooldownColor)
+	end
 	meterUi.Marker.Visible = ready
 	meterUi.Marker.Position = UDim2.fromScale(0.5, 1 - value)
 end

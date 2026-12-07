@@ -29,7 +29,7 @@
 - **Hold to aim.** Pressing and holding (mouse or finger) enters aim mode. The aim direction follows the pointer and picks **where across the field** you throw; the target stays inside your own field.
 - **Bouncing timing meter.** While you hold, a meter sweeps 0 → max → 0 → max continuously (ping-pong). It is a big, chunky vertical bar on the left side of the screen, readable on a phone. Sweep speed and easing shape live in Config (one sweep ≈ 1.2s).
 - **Target circle.** A circle on the ground marks the target. It slides in and out along the aim direction in sync with the meter, in real time.
-- **Release throws** at the meter's current distance. The meter picks **how far**, and so which band (zone) you hit. The meter's max is your reach: in M1 it's the far edge of the Meadow band; once Range exists (M3), the meter's max reach equals your Range (§3).
+- **Release throws** at the meter's current distance. The meter picks **how far**, and so which band (zone) you hit. The meter measures distance in studs, and it never reaches past what your Range allows: in M1 its max is the far edge of the Meadow band; once Range exists (M3), Range (an abstract number that unlocks zone bands) sets how far it can reach (§3).
 - **Timing is the skill.** Animals cross the field sideways, so you aim at a spot in their path and release so the boomerang arrives as they cross it.
 - **Catching:** catch only at the target point at the boomerang's arrival time: the animal nearest the target within the hit radius. The server validates the target and decides the catch, rewinding up to 250 ms for lag.
 - **Character:** holds a wind-up pose while you aim, and snaps through a throw on release (§1b). The meter is screen UI, not on the character.
@@ -63,7 +63,7 @@ Code-driven poses are fine; they must be snappy and exaggerated. Every timing li
 
 ## 3. Zones
 
-The field's size is fixed. **Range** gates the zone bands, and the meter's max reach equals your Range: the timing meter's max (and so the target circle) never goes past what your Range allows. The gate sign of the next locked band shows progress, e.g. `FOREST 640 / 1,000`.
+The field's size is fixed. **Range** is an abstract number that gates the zone bands. The meter itself measures distance in studs and never reaches past what your Range allows (so neither does the target circle). The gate sign of the next locked band shows progress, e.g. `FOREST 640 / 1,000`.
 
 | # | Zone | Range needed | Notes |
 |---|------|--------------|-------|
@@ -257,4 +257,9 @@ The look is blocky toy bricks, in the same family as Snipe For Animals.
 - **Colour:** very saturated. Each zone has its own palette (ground pair, rails, signs, props): Meadow bright greens, Forest deep greens and browns, Savanna yellows and oranges.
 - **Animals:** voxel models built from cubes in code. One module builds each animal from a small block layout (offsets, sizes, colour keys) plus a palette; no mesh assets. Rarity shows as a floating tag (§4).
 - **Boomerang:** the exception to the voxel look: small, sleek and sharp, dark metal with neon edges and a light trail (§6).
-- **UI:** fat outlined cartoon font (LuckiestGuy for headings and big numbers, FredokaOne for small text), chunky colourful buttons with thick outlines and a drop shadow.
+- **UI:** the standard Roblox simulator look (SCOPE §10), built from Roblox built-ins only through one shared `UIStyle` module (`Config.UIStyle`):
+  - **Text:** FredokaOne everywhere, white with a thick round-jointed black outline (about 2.5–3px, scaled with text size), no shadow. Label/value pairs: label white, value coloured (`RANGE: 725K`, value red).
+  - **Buttons:** pills with a light-to-dark vertical gradient, a darker border and a darker bottom lip for a 3D look; they shrink to about 0.94 when pressed. Primary red, small secondary blue (e.g. key hints).
+  - **Progress bars** (POWER meter, zone progress): dark rounded track, black stroke, bright green → yellow → red gradient fill, white outlined text inside.
+  - **Badges:** gradient pills with an icon overlapping the left edge; small dark pills for counts. **Pop-ups:** coloured outlined text that floats up.
+  - **World text** (zone signs, rarity tags, spot label): coloured outlined text only, no boards. RARE blue, EPIC purple, LEGENDARY gold; nothing on Common/Uncommon.

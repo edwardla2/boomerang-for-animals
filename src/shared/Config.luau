@@ -59,8 +59,8 @@ Config.WorldStyle = {
 	PenFenceColor = Color3.fromRGB(235, 60, 60),
 	PenFenceHeight = 2.5,
 	PenFenceThickness = 1,
-	SignSize = Vector3.new(12, 4, 1),
-	SignStrokeThickness = 4, -- px outline on sign text
+	SignSize = Vector3.new(12, 4, 1), -- invisible anchor; the outlined text fills its front face
+	SignPixelsPerStud = 25, -- SurfaceGui resolution of the sign text (sets its outline weight)
 	OwnerSignHeight = 12, -- above the pen floor
 	OwnerSignSize = UDim2.fromOffset(220, 50),
 	SpawnHeightAbovePlatform = 3,
@@ -69,14 +69,9 @@ Config.WorldStyle = {
 	Contrast = 0.05,
 }
 
-local function zonePalette(
-	tileA: Color3,
-	tileB: Color3,
-	rail: Color3,
-	sign: Color3,
-	signText: Color3
-): Types.ZonePalette
-	return { TileA = tileA, TileB = tileB, Rail = rail, Sign = sign, SignText = signText }
+-- SignText = zone colour of the band sign's outlined text (no board behind it).
+local function zonePalette(tileA: Color3, tileB: Color3, rail: Color3, signText: Color3): Types.ZonePalette
+	return { TileA = tileA, TileB = tileB, Rail = rail, SignText = signText }
 end
 
 Config.Zones = {
@@ -88,8 +83,7 @@ Config.Zones = {
 			Color3.fromRGB(120, 220, 70),
 			Color3.fromRGB(150, 238, 95),
 			Color3.fromRGB(255, 255, 255),
-			Color3.fromRGB(255, 165, 30),
-			Color3.fromRGB(255, 255, 255)
+			Color3.fromRGB(150, 250, 90)
 		),
 	},
 	{
@@ -100,8 +94,7 @@ Config.Zones = {
 			Color3.fromRGB(30, 150, 75),
 			Color3.fromRGB(45, 175, 95),
 			Color3.fromRGB(160, 95, 45),
-			Color3.fromRGB(125, 70, 35),
-			Color3.fromRGB(255, 240, 200)
+			Color3.fromRGB(60, 205, 110)
 		),
 	},
 	{
@@ -112,8 +105,7 @@ Config.Zones = {
 			Color3.fromRGB(250, 195, 60),
 			Color3.fromRGB(255, 220, 100),
 			Color3.fromRGB(235, 115, 40),
-			Color3.fromRGB(215, 85, 35),
-			Color3.fromRGB(255, 255, 255)
+			Color3.fromRGB(255, 190, 45)
 		),
 	},
 } :: { ZoneDef }
@@ -229,8 +221,7 @@ Config.AnimalStyle = {
 	TagSize = UDim2.fromOffset(150, 64),
 	TagHeight = 2, -- studs above the body top
 	TagMaxDistance = 160,
-	TagChipFraction = 0.55, -- share of the tag height used by the rarity chip
-	TagStrokeThickness = 3,
+	TagRarityFraction = 0.55, -- share of the tag height used by the rarity word (rest: the name)
 	-- Declutter: overlapping tags stack upward on screen; far tags fade until aimed at.
 	TagStackGap = 4, -- px between stacked tags
 	TagOverlapWidth = 0.8, -- fraction of TagSize.X that counts as overlapping sideways
@@ -296,24 +287,18 @@ Config.ThrowMode = {
 	LeaveKey = Enum.KeyCode.Q,
 	-- Buttons and banner
 	ThrowButtonText = "THROW",
-	ThrowButtonColor = Color3.fromRGB(255, 170, 30),
 	ThrowButtonSize = UDim2.fromOffset(230, 92),
 	ThrowButtonBottom = 0.2, -- gap below the button, fraction of screen height
 	LeaveButtonText = "LEAVE",
-	LeaveButtonColor = Color3.fromRGB(235, 50, 50),
 	LeaveButtonSize = UDim2.fromOffset(170, 72),
 	LeaveButtonMargin = 24, -- px from the bottom-right corner
-	ButtonCornerRadius = 18,
-	ButtonOutlineThickness = 5,
-	KeyHintSize = 30, -- px, the "[E]" chip on the button (keyboard only)
+	KeyHintSize = UDim2.fromOffset(44, 30), -- the blue key pill on the button's corner (keyboard only)
 	PulseScale = 1.06, -- THROW button breathes between 1 and this
 	PulseSpeed = 4, -- radians per second
 	BannerText = "THROW AN ANIMAL!",
-	BannerColor = Color3.fromRGB(255, 220, 50),
-	BannerStrokeThickness = 6,
-	BannerSize = UDim2.fromScale(0.8, 0.16),
+	BannerSize = UDim2.fromScale(0.8, 0.14),
 	BannerRotation = -4, -- degrees
-	BannerTopScale = 0.3, -- banner centre, fraction of screen height
+	BannerTopScale = 0.17, -- banner centre, fraction of screen height (top-centre)
 }
 
 ---------------------------------------------------------------------------
@@ -379,38 +364,102 @@ Config.Aim = {
 }
 
 ---------------------------------------------------------------------------
--- UI look (fat outlined cartoon style)
+-- UI style (SCOPE §10): the standard Roblox simulator look. Every screen and
+-- world label goes through UIStyle (src/shared/UIStyle.luau), which reads this.
 ---------------------------------------------------------------------------
-Config.UI = {
-	HeadingFont = Enum.Font.LuckiestGuy, -- headings and big numbers
-	BodyFont = Enum.Font.FredokaOne, -- small text
+local function buttonColors(top: Color3, bottom: Color3, border: Color3, lip: Color3): Types.ButtonColors
+	return { Top = top, Bottom = bottom, Border = border, Lip = lip }
+end
+
+Config.UIStyle = {
+	-- Text: FredokaOne everywhere, white fill, thick round-jointed black outline, no shadow.
+	Font = Enum.Font.FredokaOne,
 	TextColor = Color3.fromRGB(255, 255, 255),
-	OutlineColor = Color3.fromRGB(25, 20, 40),
-	TextStrokeThickness = 3,
+	OutlineColor = Color3.fromRGB(10, 10, 14),
+	TextStrokeRatio = 0.085, -- outline px per px of rendered text height
+	TextStrokeMin = 2.5, -- px (small text)
+	TextStrokeMax = 8, -- px (banner-size text)
+	ValueColor = Color3.fromRGB(255, 70, 60), -- default value colour in "LABEL: VALUE" pairs
+	-- World text (zone signs, rarity tags, spot label): coloured outlined text, no boards.
+	WorldStrokeRatio = 0.08,
+	WorldStrokeMin = 2.5,
+	WorldStrokeMax = 8,
+	RarityColors = {
+		Rare = Color3.fromRGB(60, 150, 255),
+		Epic = Color3.fromRGB(185, 90, 255),
+		Legendary = Color3.fromRGB(255, 205, 40),
+	} :: { [string]: Color3 },
+	-- Buttons: pills with a light-to-dark vertical gradient, darker border and a darker bottom lip.
+	Buttons = {
+		Primary = buttonColors( -- red
+			Color3.fromRGB(255, 95, 85),
+			Color3.fromRGB(215, 30, 40),
+			Color3.fromRGB(110, 10, 18),
+			Color3.fromRGB(140, 15, 25)
+		),
+		Secondary = buttonColors( -- blue
+			Color3.fromRGB(95, 190, 255),
+			Color3.fromRGB(30, 110, 235),
+			Color3.fromRGB(10, 40, 120),
+			Color3.fromRGB(15, 60, 160)
+		),
+	} :: { [string]: Types.ButtonColors },
+	ButtonCornerRadius = UDim.new(0.5, 0), -- 0.5 of the short side = full pill
+	ButtonBorderThickness = 3, -- px
+	ButtonLipOffset = 6, -- px the darker lip shows below the face
+	ButtonPressScale = 0.94,
+	ButtonPressSeconds = 0.06,
+	ButtonLabelFill = Vector2.new(0.82, 0.68), -- label size as a fraction of the face
+	-- Progress bars (POWER meter, zone progress)
+	Bar = {
+		TrackColor = Color3.fromRGB(35, 30, 48),
+		StrokeThickness = 4, -- px black outline round the track
+		CornerRadius = UDim.new(0, 14),
+		Padding = 5, -- px between the track edge and the fill
+		FillStops = { -- along the track: start -> end
+			{ At = 0, Color = Color3.fromRGB(90, 235, 80) }, -- green
+			{ At = 0.5, Color = Color3.fromRGB(255, 225, 50) }, -- yellow
+			{ At = 1, Color = Color3.fromRGB(255, 70, 55) }, -- red
+		} :: { Types.ColorStop },
+		CooldownColor = Color3.fromRGB(130, 130, 150),
+	},
+	-- Badges (first used by the M2/M4 HUD): gradient pill + icon overlapping the left edge
+	Badge = {
+		Top = Color3.fromRGB(110, 225, 90),
+		Bottom = Color3.fromRGB(40, 160, 50),
+		IconSize = 1.35, -- icon edge as a multiple of the badge height
+		IconOverlap = 0.45, -- fraction of the icon hanging past the left edge
+	},
+	CountPill = {
+		Color = Color3.fromRGB(25, 22, 35),
+		Transparency = 0.15,
+		PaddingX = 8, -- px
+	},
+	-- Float-up pop-ups ("+500", banners)
+	Popup = {
+		RisePixels = 70,
+		Seconds = 0.9,
+		FadeFrom = 0.55, -- fraction of the lifetime before it starts fading
+		PopScale = 1.3, -- starts this big and settles to 1
+		PopSeconds = 0.12,
+	},
 }
 
--- Timing meter: big vertical bar on the left of the screen.
+-- Timing meter: big vertical bar on the left of the screen (look in UIStyle.Bar).
 Config.Meter = {
 	Width = 70, -- px
 	-- Sits in the upper-left so it stays clear of the mobile thumbstick (bottom-left).
-	TopScale = 0.1, -- label top, as a fraction of screen height
+	TopScale = 0.12, -- bar top, as a fraction of screen height
 	HeightScale = 0.46, -- bar height as a fraction of screen height
 	MinHeight = 140, -- px clamp so it stays readable on small phones
 	MaxHeight = 400,
 	LeftOffset = 28, -- px from the left edge
-	CornerRadius = 18,
-	OutlineThickness = 6,
-	Padding = 7, -- px inside the outline around the fill
-	BackColor = Color3.fromRGB(45, 40, 75),
-	FillBottomColor = Color3.fromRGB(90, 230, 80),
-	FillMidColor = Color3.fromRGB(255, 220, 50),
-	FillTopColor = Color3.fromRGB(255, 80, 60),
-	CooldownColor = Color3.fromRGB(130, 130, 150),
-	MarkerHeight = 12, -- px; white bar riding the top of the fill
+	MarkerHeight = 10, -- px; white bar riding the top of the fill
 	MarkerOverhang = 10, -- px the marker sticks out each side of the bar
 	MarkerColor = Color3.fromRGB(255, 255, 255),
-	LabelText = "POWER",
-	LabelHeight = 34, -- px, above the bar
+	LabelText = "POWER", -- white outlined text inside the track, reading bottom-to-top
+	LabelThickness = 0.6, -- text height as a fraction of the bar width
+	LabelLength = 0.8, -- text length as a fraction of the bar height
 }
 
 ---------------------------------------------------------------------------

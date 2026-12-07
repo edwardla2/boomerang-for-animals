@@ -7,8 +7,19 @@ export type ZonePalette = {
 	TileA: Color3, -- checkerboard ground
 	TileB: Color3,
 	Rail: Color3,
-	Sign: Color3,
-	SignText: Color3,
+	SignText: Color3, -- zone colour of the outlined band sign text
+}
+
+export type ButtonColors = {
+	Top: Color3, -- gradient top (lighter)
+	Bottom: Color3, -- gradient bottom (darker)
+	Border: Color3,
+	Lip: Color3, -- 3D bottom lip
+}
+
+export type ColorStop = {
+	At: number, -- 0..1 along a bar
+	Color: Color3,
 }
 
 export type ZoneDef = {

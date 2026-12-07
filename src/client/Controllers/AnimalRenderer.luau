@@ -15,11 +15,12 @@ local AnimalPath = require(ReplicatedStorage.Shared.AnimalPath)
 local AnimalCatalog = require(ReplicatedStorage.Shared.AnimalCatalog)
 local VoxelArt = require(ReplicatedStorage.Shared.VoxelArt)
 local VoxelBuilder = require(ReplicatedStorage.Shared.VoxelBuilder)
+local UIStyle = require(ReplicatedStorage.Shared.UIStyle)
 
 type Tag = {
 	Billboard: BillboardGui,
 	Offset: Vector3, -- StudsOffsetWorldSpace (tag anchor above the body centre)
-	Chip: TextLabel,
+	Rarity: TextLabel,
 	Name: TextLabel,
 	Strokes: { UIStroke },
 	Shift: number, -- px pushed up to avoid overlapping other tags (smoothed)
@@ -74,17 +75,8 @@ local function placeholderModel(def: Types.AnimalDef): Model
 	return model
 end
 
-local function outline(parent: Instance, thickness: number): UIStroke
-	local stroke = Instance.new("UIStroke")
-	stroke.Color = Config.UI.OutlineColor
-	stroke.Thickness = thickness
-	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
-	stroke.LineJoinMode = Enum.LineJoinMode.Round
-	stroke.Parent = parent
-	return stroke
-end
-
--- Floating rarity chip (RARE / EPIC / LEGENDARY) with the name under it.
+-- Floating rarity word (RARE / EPIC / LEGENDARY) in its rarity colour, with the
+-- name under it: outlined world text only, no chip or board.
 local function addTag(def: Types.AnimalDef, root: BasePart, color: Color3): Tag
 	local style = Config.AnimalStyle
 	local billboard = Instance.new("BillboardGui")
@@ -95,48 +87,25 @@ local function addTag(def: Types.AnimalDef, root: BasePart, color: Color3): Tag
 	billboard.LightInfluence = 0
 	billboard.Parent = root
 
-	local chip = Instance.new("TextLabel")
-	chip.Name = "Rarity"
-	chip.AnchorPoint = Vector2.new(0.5, 0)
-	chip.Position = UDim2.fromScale(0.5, 0)
-	chip.Size = UDim2.fromScale(0.8, style.TagChipFraction)
-	chip.BackgroundColor3 = color
-	chip.Text = string.upper(def.Rarity)
-	chip.Font = Config.UI.HeadingFont
-	chip.TextScaled = true
-	chip.TextColor3 = Config.UI.TextColor
-	chip.Parent = billboard
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0.3, 0)
-	corner.Parent = chip
-	local border = Instance.new("UIStroke")
-	border.Color = Config.UI.OutlineColor
-	border.Thickness = style.TagStrokeThickness
-	border.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	border.Parent = chip
-	local padding = Instance.new("UIPadding")
-	padding.PaddingTop = UDim.new(0.12, 0)
-	padding.PaddingBottom = UDim.new(0.08, 0)
-	padding.Parent = chip
-	local chipText = outline(chip, style.TagStrokeThickness - 1)
+	local rarity = UIStyle.worldText(string.upper(def.Rarity), color)
+	rarity.Name = "Rarity"
+	rarity.Size = UDim2.fromScale(1, style.TagRarityFraction)
+	rarity.Parent = billboard
 
-	local name = Instance.new("TextLabel")
+	local name = UIStyle.worldText(def.DisplayName, Config.UIStyle.TextColor)
 	name.Name = "AnimalName"
-	name.Position = UDim2.fromScale(0, style.TagChipFraction)
-	name.Size = UDim2.fromScale(1, 1 - style.TagChipFraction)
-	name.BackgroundTransparency = 1
-	name.Text = def.DisplayName
-	name.Font = Config.UI.HeadingFont
-	name.TextScaled = true
-	name.TextColor3 = Config.UI.TextColor
+	name.Position = UDim2.fromScale(0, style.TagRarityFraction)
+	name.Size = UDim2.fromScale(1, 1 - style.TagRarityFraction)
 	name.Parent = billboard
-	local nameText = outline(name, style.TagStrokeThickness - 1)
 	return {
 		Billboard = billboard,
 		Offset = billboard.StudsOffsetWorldSpace,
-		Chip = chip,
+		Rarity = rarity,
 		Name = name,
-		Strokes = { border, chipText, nameText },
+		Strokes = {
+			rarity:FindFirstChild("TextOutline") :: UIStroke,
+			name:FindFirstChild("TextOutline") :: UIStroke,
+		},
 		Shift = 0,
 		Transparency = 0,
 	}
@@ -147,8 +116,7 @@ local modelTags: { [Model]: Tag } = setmetatable({}, { __mode = "k" }) :: any
 
 local function setTagTransparency(tag: Tag, transparency: number)
 	tag.Transparency = transparency
-	tag.Chip.BackgroundTransparency = transparency
-	tag.Chip.TextTransparency = transparency
+	tag.Rarity.TextTransparency = transparency
 	tag.Name.TextTransparency = transparency
 	for _, stroke in tag.Strokes do
 		stroke.Transparency = transparency
@@ -187,7 +155,7 @@ function AnimalRenderer.buildModel(def: Types.AnimalDef): Model
 	end
 
 	if AnimalRenderer.hasTag(def) then
-		modelTags[model] = addTag(def, root, rarity.GlowColor or Config.UI.TextColor)
+		modelTags[model] = addTag(def, root, Config.UIStyle.RarityColors[def.Rarity] or Config.UIStyle.TextColor)
 	end
 	return model
 end

@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Layout = require(ReplicatedStorage.Shared.Layout)
+local UIStyle = require(ReplicatedStorage.Shared.UIStyle)
 
 local WorldBuilder = {}
 
@@ -39,21 +40,6 @@ local function part(props: { [string]: any }): Part
 	studs.Transparency = s.StudTransparency
 	studs.Parent = p
 	return p
-end
-
-local function textLabel(text: string, color: Color3): TextLabel
-	local label = Instance.new("TextLabel")
-	label.Size = UDim2.fromScale(1, 1)
-	label.BackgroundTransparency = 1
-	label.Text = text
-	label.TextScaled = true
-	label.Font = Config.UI.HeadingFont
-	label.TextColor3 = color
-	local stroke = Instance.new("UIStroke")
-	stroke.Color = Config.UI.OutlineColor
-	stroke.Thickness = Config.WorldStyle.SignStrokeThickness
-	stroke.Parent = label
-	return label
 end
 
 local function fieldDepth(): number
@@ -147,21 +133,27 @@ local function buildField(plotIndex: number, parent: Instance)
 			})
 		end
 
-		-- Band sign at the near edge, just outside the left wall, facing the platform (-Z).
-		local sign = part({
-			Name = "Sign",
-			Size = s.SignSize,
-			Position = origin
-				+ Vector3.new(-w.FieldWidth / 2 - w.FieldEdgeWidth - s.SignSize.X / 2, w.ZoneSignHeight, z0),
-			Color = palette.Sign,
-			CanCollide = false,
-			Parent = folder,
-		})
+		-- Band sign at the near edge, just outside the left wall, facing the platform (-Z):
+		-- zone-coloured outlined text on an invisible anchor (no board).
+		local sign = Instance.new("Part")
+		sign.Name = "Sign"
+		sign.Size = s.SignSize
+		sign.Position = origin
+			+ Vector3.new(-w.FieldWidth / 2 - w.FieldEdgeWidth - s.SignSize.X / 2, w.ZoneSignHeight, z0)
+		sign.Transparency = 1
+		sign.Anchored = true
+		sign.CanCollide = false
+		sign.CanQuery = false
+		sign.CanTouch = false
+		sign.Parent = folder
 		local gui = Instance.new("SurfaceGui")
 		gui.Face = Enum.NormalId.Front
 		gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+		gui.PixelsPerStud = s.SignPixelsPerStud
+		gui.LightInfluence = 0
 		gui.Parent = sign
-		textLabel(string.upper(zone.DisplayName), palette.SignText).Parent = gui
+		UIStyle.worldText(string.upper(zone.DisplayName), palette.SignText, s.SignSize.Y * s.SignPixelsPerStud).Parent =
+			gui
 	end
 
 	-- Lead-in strip between the platform and the first band.
@@ -264,7 +256,7 @@ local function buildThrowSpot(plotIndex: number, parent: Instance)
 	billboard.MaxDistance = tm.SpotLabelMaxDistance
 	billboard.LightInfluence = 0
 	billboard.Parent = anchor
-	textLabel(tm.SpotLabelText, tm.SpotRingColor).Parent = billboard
+	UIStyle.worldText(tm.SpotLabelText, tm.SpotRingColor, tm.SpotLabelSize.Y.Offset).Parent = billboard
 end
 
 local function buildPlot(plotIndex: number, parent: Instance): PlotParts
@@ -308,7 +300,7 @@ local function buildPlot(plotIndex: number, parent: Instance): PlotParts
 	billboard.Size = s.OwnerSignSize
 	billboard.AlwaysOnTop = false
 	billboard.Parent = anchor
-	local label = textLabel("", Config.UI.TextColor)
+	local label = UIStyle.worldText("", Config.UIStyle.TextColor, s.OwnerSignSize.Y.Offset)
 	label.Parent = billboard
 
 	model.PrimaryPart = platform

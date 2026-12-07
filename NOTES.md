@@ -48,9 +48,19 @@ GDD.md was updated first (§1–§6, §11, §12, §14), then steps 1–6.
 3. Juice: wind-up/whip snappiness (`Config.Pose`, `Feel.Whip*`), push-in, the impact frame (`Feel.Impact*`). Is the catch flash too white?
 4. Steel Fang size and look in flight. Tag fading distances.
 
-## Approved: UI restyle (look & feel note, approved 2026-12-07; not built yet)
+## UI restyle: built 2026-12-07, ready for your look
 
-Locked by SCOPE.md §10 (UI style). Build it in a fresh session.
+Built as approved below. `src/shared/UIStyle.luau` + `Config.UIStyle`; `Config.UI` and LuckiestGuy are gone; meter/button/banner colours moved into `Config.UIStyle`. Zone palettes lost the `Sign` board colour; `SignText` is now the zone colour (Meadow light green, Forest green, Savanna gold).
+
+**Verified in Studio (solo, PC):** field with throw mode off (outlined zone signs and THROW spot label, no boards), red THROW pill + blue E key pill on the spot, throw mode with the POWER meter (gradient fill, POWER inside) and red LEAVE + blue Q pill, the white "THROW AN ANIMAL!" slam top-centre, and RARE (blue) / EPIC (purple) tags with stacking and fading intact. No script errors. Screenshots are in `assets/screenshots/ui-restyle/`.
+
+**Not checked:** the press-shrink on a real touch device; LEGENDARY gold tag (none spawned during the test); badges, count pills, label/value text and pop-ups are in the module but nothing on screen uses them until the M2/M4 HUD.
+
+**Things to look at:** the far zone signs (Savanna) are small at distance; the Forest sign green is close to the field greens. Tune `Config.Zones[*].Palette.SignText` and `WorldStyle.SignSize`.
+
+### The approved note (for reference)
+
+Locked by SCOPE.md §10 (UI style).
 
 1. **What it looks like:** a shared `UIStyle` module that every screen uses.
    - **Text:** FredokaOne everywhere, white with a thick round-jointed black `UIStroke` (about 2.5–3px, scaled with text size), no shadow.
