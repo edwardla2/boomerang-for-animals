@@ -78,11 +78,13 @@ Tabs:
 
 Codes go at the bottom of the shop.
 
-### 10. HUD (Snipe-style layout)
+### 10. HUD (Snipe-style layout) *(moved into M1, Dec 7)*
+The full layout is built in M1. Values that don't exist yet (cash, $/s, Range, Lucky Throw, Shop, Index, Quests) show placeholders; tapping one shows "Coming soon!". Each gets wired up in the milestone that builds its system.
+- **Top-centre:** "RANGE: <value>" and a "NEXT: <zone>" progress bar.
 - **Left:** big Shop, Index and Quests buttons.
-- **Bottom-left:** cash, $/s and Range.
-- **Top-right:** Lucky Throw counter.
-- **In throw mode:** the zone gate progress bar.
+- **Bottom-left:** cash and $/s, each with an icon.
+- **Top-right:** Lucky Throw badge with a counter.
+- Icons are simple shapes or our own drawings. Nothing is copied.
 
 **UI style (decided Dec 7): the standard Roblox simulator look, matching Snipe's feel.** Build it with Roblox built-ins only; don't copy Snipe's images or icons.
 - **Font: FredokaOne everywhere.** No LuckiestGuy.
@@ -90,7 +92,7 @@ Codes go at the bottom of the shop.
 - **Buttons:** rounded pills with a vertical gradient (lighter top, darker bottom), a darker border and a darker "bottom lip" for a 3D look. They shrink slightly when pressed. Primary buttons are red, small secondary buttons blue.
 - **Progress bars** (POWER meter, zone progress): a dark rounded track with a black stroke, a bright gradient fill, and white outlined text inside.
 - **Badges:** gradient pill panels with an icon overlapping the left edge, and small dark pills for counts.
-- **World text** (zone signs, rarity tags): coloured outlined text only, with no boards or backgrounds. RARE is blue, EPIC purple, LEGENDARY gold.
+- **World text** (zone signs, rarity tags): coloured outlined text only, with no boards or backgrounds. RARE is blue, EPIC purple, LEGENDARY gold. A rarity tag is one bold word with a minimum on-screen size. Zone signs are big.
 - **Pop-ups** ("+500", banners) are coloured outlined text that floats up.
 
 ### 11. Onboarding (arrow + 3 steps, no text walls)
@@ -123,6 +125,7 @@ Completion flags are saved so returning players never see it again.
 
 ### 16. Art
 - Voxel/Lego world with small studs and a palette per zone.
+- **Canyon around each field (Snipe-style):** tall checkered cliff walls on both sides, with voxel trees, bushes, flowers and rocks, plus decorations and a palette per zone. The instance budget lives in Config.
 - Voxel animals built in code, with a rarity glow.
 - Tags on Rare+ only; they stack and fade. Text follows the UI style in §10.
 - **Meter reach:** the meter never reaches past what your Range allows. Range is an abstract number that unlocks zone bands; the meter itself measures distance in studs.
@@ -134,10 +137,10 @@ Completion flags are saved so returning players never see it again.
 
 | # | Name | Contents |
 |---|------|----------|
-| M1 | Feel | Throw mode, timing meter, anime throw, field with sideways animals, voxel art *(round 2 in progress)* |
+| M1 | Feel | Throw mode, timing meter, anime throw, field with sideways animals, voxel art, canyon decoration, full HUD layout with placeholders *(round 3 in progress)* |
 | M2 | Catch & collect | Catch reveal (dice, mutation, size), backpack, pedestals, $/s, cash, saving, offline earnings |
 | M3 | Progression | Targets + Range, zone gates, all 3 zones + 21 animals, shop (boomerangs, targets, slots) |
-| M4 | Retention | Index, Lucky Throw meter, daily quests, onboarding, leaderboard, audio, HUD polish |
+| M4 | Retention | Index, Lucky Throw meter, daily quests, onboarding, leaderboard, audio |
 | M5 | Money & launch | Passes, products, starter pack, codes, chest, thumbnails/icon, publish |
 | U1 | Winter update | Snow zone + festive animals, about 1 week after launch |
 

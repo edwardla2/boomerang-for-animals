@@ -237,7 +237,7 @@ After each milestone the user playtests and records a clip before the next one s
 | M1 | Feel | Throw mode (§1c), timing meter, anime throw (§1b), field with sideways animals, voxel art (§14), sleek starter boomerang (§6) | done when throwing and catching is fun with zero progression |
 | M2 | Catch & collect | Catch reveal (§5: dice, mutation, size), backpack, pedestals (§8), $/s, cash, saving, offline earnings | Dec 8–9 |
 | M3 | Progression | Targets + Range (§7), zone gates, all 3 zones + 21 animals, shop (boomerangs, targets, slots) | Dec 10–11 |
-| M4 | Retention | Index, Lucky Throw meter, daily quests, onboarding, leaderboard, audio, HUD polish (§8a–8g, §10a) | Dec 12–13 |
+| M4 | Retention | Index, Lucky Throw meter, daily quests, onboarding, leaderboard, audio (§8a–8g, §10a); the HUD layout moved to M1 (SCOPE §10) | Dec 12–13 |
 | M5 | Money & launch | Passes, products, starter pack, codes, chest, thumbnails/icon, publish (§10) | Dec 14–15, **launch ~Dec 16** |
 | U1 | Winter update | Snow zone + festive animals | ~Dec 23 |
 
