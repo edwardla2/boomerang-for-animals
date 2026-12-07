@@ -84,7 +84,14 @@ Codes go at the bottom of the shop.
 - **Top-right:** Lucky Throw counter.
 - **In throw mode:** the zone gate progress bar.
 
-Chunky outlined buttons and the LuckiestGuy / FredokaOne fonts throughout.
+**UI style (decided Dec 7): the standard Roblox simulator look, matching Snipe's feel.** Build it with Roblox built-ins only; don't copy Snipe's images or icons.
+- **Font: FredokaOne everywhere.** No LuckiestGuy.
+- **Text:** white fill, thick black `UIStroke` (~2.5–3px, scaled with size, round joins), no shadow. In label/value pairs the label is white and the value coloured, e.g. "RANGE: **725K**" with the value in red.
+- **Buttons:** rounded pills with a vertical gradient (lighter top, darker bottom), a darker border and a darker "bottom lip" for a 3D look. They shrink slightly when pressed. Primary buttons are red, small secondary buttons blue.
+- **Progress bars** (POWER meter, zone progress): a dark rounded track with a black stroke, a bright gradient fill, and white outlined text inside.
+- **Badges:** gradient pill panels with an icon overlapping the left edge, and small dark pills for counts.
+- **World text** (zone signs, rarity tags): coloured outlined text only, with no boards or backgrounds. RARE is blue, EPIC purple, LEGENDARY gold.
+- **Pop-ups** ("+500", banners) are coloured outlined text that floats up.
 
 ### 11. Onboarding (arrow + 3 steps, no text walls)
 1. Arrow to the throwing spot.
@@ -117,7 +124,8 @@ Completion flags are saved so returning players never see it again.
 ### 16. Art
 - Voxel/Lego world with small studs and a palette per zone.
 - Voxel animals built in code, with a rarity glow.
-- Tags on Rare+ only; they stack and fade.
+- Tags on Rare+ only; they stack and fade. Text follows the UI style in §10.
+- **Meter reach:** the meter never reaches past what your Range allows. Range is an abstract number that unlocks zone bands; the meter itself measures distance in studs.
 - The boomerang is the one sleek, non-voxel object.
 
 ---
