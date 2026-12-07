@@ -25,52 +25,91 @@ Config.World = {
 	ZoneLength = 120,
 	ZoneCount = 3, -- zones built in the MVP lane
 	ActiveZoneCount = 1, -- Milestone 1: only the Meadow spawns animals and can be aimed at
-	LaneEdgeHeight = 1.5, -- low rails along lane sides
-	LaneEdgeWidth = 1,
+	LaneEdgeHeight = 2, -- chunky brick rails along lane sides
+	LaneEdgeWidth = 2,
 	PlatformSize = Vector3.new(24, 2, 14),
 	PenSize = Vector3.new(36, 1, 26),
 	PenGap = 4, -- between back of platform and front of pen
 	ZoneSignHeight = 10,
 }
 
--- Look of the code-built greybox world (sizes in studs).
+-- Look of the code-built voxel / brick world (sizes in studs).
+-- SurfaceType.Studs doesn't render on these parts, so studs are a tiled
+-- Texture (assets/stud.png, uploaded) on every block's top face.
 Config.WorldStyle = {
-	GroundColor = Color3.fromRGB(96, 160, 72),
+	BlockMaterial = Enum.Material.SmoothPlastic,
+	StudTexture = "rbxassetid://137443881193431",
+	StudSize = 2, -- studs per stud-bump tile edge (bigger = chunkier toy look)
+	StudTransparency = 0, -- texture alpha already holds the shading
+	TileSize = 8, -- lane checkerboard tile edge (must divide LaneWidth and ZoneLength)
+	GroundTileSize = 16, -- checkerboard outside the lanes
+	GroundTileA = Color3.fromRGB(70, 175, 70),
+	GroundTileB = Color3.fromRGB(88, 192, 84),
 	GroundMargin = 40, -- ground extends this far past the outermost plots and lane ends
 	GroundDrop = 0.05, -- ground top sits this far below lane strips (avoids z-fighting)
+	GroundTileRaise = 0.02, -- B tiles sit this far above the ground slab
 	StripThickness = 1,
-	RailColor = Color3.fromRGB(235, 225, 200),
-	PlatformColor = Color3.fromRGB(170, 120, 70),
-	PenFloorColor = Color3.fromRGB(205, 175, 120),
-	PenFenceColor = Color3.fromRGB(140, 95, 55),
+	PlatformColor = Color3.fromRGB(255, 150, 35),
+	PenFloorColor = Color3.fromRGB(255, 215, 110),
+	PenFenceColor = Color3.fromRGB(235, 60, 60),
 	PenFenceHeight = 2.5,
-	PenFenceThickness = 0.6,
-	SignSize = Vector3.new(12, 4, 0.5),
-	SignColor = Color3.fromRGB(80, 55, 35),
-	SignTextColor = Color3.fromRGB(255, 245, 220),
+	PenFenceThickness = 1,
+	SignSize = Vector3.new(12, 4, 1),
+	SignStrokeThickness = 4, -- px outline on sign text
 	OwnerSignHeight = 12, -- above the pen floor
 	OwnerSignSize = UDim2.fromOffset(220, 50),
 	SpawnHeightAbovePlatform = 3,
+	-- Post-processing: push colours toward the saturated toy look
+	Saturation = 0.2,
+	Contrast = 0.05,
 }
+
+local function zonePalette(
+	tileA: Color3,
+	tileB: Color3,
+	rail: Color3,
+	sign: Color3,
+	signText: Color3
+): Types.ZonePalette
+	return { TileA = tileA, TileB = tileB, Rail = rail, Sign = sign, SignText = signText }
+end
 
 Config.Zones = {
 	{
 		Id = "Meadow",
 		DisplayName = "Meadow",
 		RangeRequired = 0,
-		GroundColor = Color3.fromRGB(124, 196, 92),
+		Palette = zonePalette(
+			Color3.fromRGB(120, 220, 70),
+			Color3.fromRGB(150, 238, 95),
+			Color3.fromRGB(255, 255, 255),
+			Color3.fromRGB(255, 165, 30),
+			Color3.fromRGB(255, 255, 255)
+		),
 	},
 	{
 		Id = "Forest",
 		DisplayName = "Forest",
 		RangeRequired = 1_000,
-		GroundColor = Color3.fromRGB(58, 125, 68),
+		Palette = zonePalette(
+			Color3.fromRGB(30, 150, 75),
+			Color3.fromRGB(45, 175, 95),
+			Color3.fromRGB(160, 95, 45),
+			Color3.fromRGB(125, 70, 35),
+			Color3.fromRGB(255, 240, 200)
+		),
 	},
 	{
 		Id = "Savanna",
 		DisplayName = "Savanna",
 		RangeRequired = 25_000,
-		GroundColor = Color3.fromRGB(214, 184, 106),
+		Palette = zonePalette(
+			Color3.fromRGB(250, 195, 60),
+			Color3.fromRGB(255, 220, 100),
+			Color3.fromRGB(235, 115, 40),
+			Color3.fromRGB(215, 85, 35),
+			Color3.fromRGB(255, 255, 255)
+		),
 	},
 } :: { ZoneDef }
 

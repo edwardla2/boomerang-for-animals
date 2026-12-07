@@ -3,11 +3,19 @@
 
 export type Rarity = "Common" | "Uncommon" | "Rare" | "Epic" | "Legendary"
 
+export type ZonePalette = {
+	TileA: Color3, -- checkerboard ground
+	TileB: Color3,
+	Rail: Color3,
+	Sign: Color3,
+	SignText: Color3,
+}
+
 export type ZoneDef = {
 	Id: string,
 	DisplayName: string,
 	RangeRequired: number,
-	GroundColor: Color3,
+	Palette: ZonePalette,
 }
 
 export type RarityDef = {
