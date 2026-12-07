@@ -1,47 +1,52 @@
 # Working notes
 
-## Status (2026-12-06): Milestone 1 rework done, waiting for your playtest
+## Status (2026-12-07): Milestone 1 round 2 done, ready for your playtest
 
-GDD.md was updated first (§1a throw, §1b catch juice, §14 art style), then steps 1–5 of the plan.
+GDD.md was updated first (§1–§6, §11, §12, §14), then steps 1–6.
 
 ### Done
-- **Timing-meter throw** (`AimController`): hold to aim, and the direction follows the mouse or finger. A chunky POWER bar in the upper-left ping-pongs 0 → max → 0 linearly (`Config.Aim.SweepSeconds = 1.2`, `SweepShape = "Linear"`). The target circle slides along the aim in sync, and release throws at that distance. The max is now the end of the Meadow (126 studs), derived from `Config.World`. Meter styling lives in `Config.Meter`, fonts in `Config.UI`.
-- **Throw swing** (`ThrowSwing`): a code-driven one-shot overhand swing on release, played on every client.
-  - Old bug 1 root cause: these rigs use `AnimationConstraint` shoulder joints, not `Motor6D`, so the old `IsA("Motor6D")` lookup found nothing.
-  - Old bug 2 (meter not visible) is gone: the meter is now screen UI.
-- **Catch juice** (`CatchFX`):
-  - The camera leans toward your boomerang on the way out and eases back after it turns.
-  - On a catch: freeze-frame (0.1s, part of the shared timeline), white flash, a speed-line burst from the catch point, a camera kick, and a scale pop on the caught animal.
-  - All values are in `Config.Feel`.
-- **Voxel world** (`WorldBuilder`): checkerboard lane and ground, a saturated palette per zone (`Config.Zones[i].Palette`), and LuckiestGuy outlined signs.
-  - Studs are a tiled Texture (`assets/stud.png`, uploaded as `rbxassetid://137443881193431`). `SurfaceType.Studs` did not render on the built parts in a playtest.
-- **Voxel animals and boomerang** (`VoxelArt` layouts + `VoxelBuilder`):
-  - All 7 Meadow animals are built from cubes. `AnimalCatalog` derives their `Size` from the art.
-  - Forest and Savanna still use placeholder boxes (M2).
-  - The boomerang is a chunky striped V, banked 35°.
-  - Rare and up show a RARE/EPIC/LEGENDARY chip with the name. Uncommon has only a translucent green glow. Commons show nothing.
+- **Field + sideways animals:** each plot has a 96-stud-wide field with 48-stud zone bands (`Config.World`). Fields are 128 studs apart, with a 32-stud gap and brick walls between them.
+  - `AnimalPath`: each animal walks a seeded row in its band, left ↔ right, turning at the walls (facing swings round toward the player). It makes 1–3 crossings, then despawns with a shrink.
+  - Server and client run the same function.
+- **Forgiving timing (tune after playtest):** `Throw.OutboundTimeMax = 0.8` (far-throw cap), `OutboundTimeMin = 0.35`, `Aim.HitRadius = 6.5`, walk speeds 3–6 studs/s (`Config.Rarities[*].Speed`).
+- **Studs:** `WorldStyle.StudSize` is now 0.5 (was 2).
+- **Rarity tags:** overlapping tags stack upward on screen. Tags fade to 0.8 transparency unless they're within 26 studs of you or 16 studs of your aim circle (`Config.AnimalStyle.Tag*`).
+- **Steel Fang boomerang** (`BoomerangBuilder`): tapered dark-metal wedge blades, tapered neon edges, a glowing core, a point light and a cyan light trail. It's about 2.3 studs across.
+  - Each tier's look is in `Config.Boomerangs`. The `Effect` field is the hook for fire/ice/lightning (add an entry to `EFFECTS` in `BoomerangBuilder`).
+- **Throw mode:**
+  - The pad + THROW label sit on the platform's front edge. Standing on it shows the THROW button (E).
+  - The server (`ThrowModeService`) checks you're on your own spot, places you facing the field and locks walk/jump/turn. It sets `InThrowMode` and rejects throws outside throw mode.
+  - The client (`ThrowModeController`) does a 1s swoop to over-the-shoulder, with the "THROW AN ANIMAL!" slam plus a small shake at 0.45s.
+  - The red LEAVE button (Q) plays a 0.4s reverse swoop. Movement and touch controls are hidden while locked.
+- **Anime throw** (`ThrowPose` replaces `ThrowSwing`):
+  - Throwing stance for anyone in throw mode, a wind-up while you hold (local only), and a whip + follow-through on release (seen by everyone).
+  - The boomerang sits in your hand in throw mode and is hidden while it's out.
+  - Pose angles are in `Config.Pose`, timings in `Config.Feel`.
+- **CatchFX:**
+  - Release: camera push-in, white flash and radial white speed lines. The camera glides out after the boomerang.
+  - Catch: impact frame (B/W high-contrast grade for 0.09s during the freeze), white flash, dark ink lines from the catch point, camera lunge and a heavy shake.
 
-### Verified in Studio
-- Mouse: the meter sweeps 18 ↔ 126 studs in about 1.2s. Hand throws were accepted, and one caught an Owl.
-- Scripted throw at an animal's predicted position: caught a Chicken; the flash, speed lines and camera lean (about 7°, back to 0) all fired.
-- Simulated iPhone 7 (666×374): touch arrives as `Touch`, dragging steers the aim, release throws, and the meter clears the thumbstick.
-- No script errors. The `rbxassetid://203785492 … Asset type does not match` warning predates this work and isn't from our code (likely the avatar).
+### Verified in Studio (solo playtest, PC)
+- Field layout, walls between plots, band signs. Animals walk sideways and turn correctly (checked over full paths: never leave the walls, never face away).
+- A predicted server throw caught a Chicken. A mouse throw in throw mode caught a Bunny, and the impact frame + flash fired.
+- E → swoop + banner → locked (walk 0, jump 0, Scriptable camera) → Q → normal camera and movement back.
+- Dying in throw mode resets the camera, controls and buttons. A throw sent outside throw mode is rejected (`NotInThrowMode`).
+- Tag stacking (4 rare animals bunched: offsets 0 / 1.4 / 2.6 / 3.7 tag heights) and fading.
+- No script errors. (The old `rbxassetid://203785492` warning is still there; it's not ours.)
 
 ### Not tested / known rough edges
-- **Two clients side by side**: not run. The MCP can only start a solo playtest.
-- **Real phone**: only the Studio device simulator was used.
-- Rarity tags overlap when several rare animals bunch up.
-- The camera lean is subtle (about 7° on a mid-distance throw). Turn up `Feel.CameraFollowWeight`/`CameraFollowPush` if you want more.
-- Speed lines are white and can get lost against the bright sky.
-- About 1,800 static world parts (checker tiles), each with a stud Texture. Fine in Studio; watch performance on low-end phones.
+- **Touch / device simulator:** not run this round. The THROW/LEAVE buttons are GUI buttons and hold-to-aim is unchanged, but check them on a phone.
+- **Two clients side by side:** not run. Other players should see your stance, release whip and held boomerang, but not your wind-up.
+- **R6 avatars:** `ThrowPose` only drives R15 joints. On R6 there's no stance or swing (the throw still works).
+- **Tag stacks:** a tight cluster of rare animals stacks into a tall tower of tags.
+- **Ground colour:** the Meadow band's greens are close to the surrounding ground. The walls mark the edges, but the band could stand out more.
+- **Fields:** about 1,000 tiles + ground with stud textures. Watch performance on low-end phones.
 
 ### Playtest first
-1. Throw feel: does a 1.2s linear sweep feel fair, and is the timing readable? Tune `Config.Aim.SweepSeconds`.
-2. Catch moment: freeze, flash, speed lines, pop, then the carry home. Is it punchy enough?
-3. On a phone, or the device simulator: meter placement and touch aiming.
-4. Art: animal readability at distance, and tag clutter.
-
-Next, after your OK: M2 (economy), including Range-capped reach, the dice luck roll, the reveal card, and Forest/Savanna voxel animals.
+1. Throw mode: does the swoop + slam feel good at ~1.5s? Is the over-the-shoulder view right? Tune `Config.ThrowMode.Shoulder*` / `LookAhead`.
+2. Timing: is leading sideways animals fair with 0.8s flights and HitRadius 6.5? Then speed animals up (`Config.Rarities[*].Speed`).
+3. Juice: wind-up/whip snappiness (`Config.Pose`, `Feel.Whip*`), push-in, the impact frame (`Feel.Impact*`). Is the catch flash too white?
+4. Steel Fang size and look in flight. Tag fading distances.
 
 ## Tooling gotchas
 - Studio's command context (`execute_luau`) gets **fresh module instances**: requiring a controller there does not return the running game's copy. To test controller code, call its `start()` on the fresh copy.

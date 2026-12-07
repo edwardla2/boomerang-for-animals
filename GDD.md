@@ -160,7 +160,7 @@ Luck multipliers (VIP, boosts, Lucky Throw) scale these chances. Show a quick 3-
 - **Config:** every number in this doc lives in one shared `Config` module. No magic numbers in services.
 - **Purchases:** `ProcessReceipt` handled in one MonetizationService, idempotent.
 
-**Services (server):** DataService, LaneService (per-player field spawning), ThrowService (throw mode + throws), PenService (income tick, offline earnings), ShopService, TrainingService, MonetizationService, CodesService.
+**Services (server):** DataService, LaneService (per-player field spawning), ThrowModeService (throw spot + movement lock), ThrowService (throws), PenService (income tick, offline earnings), ShopService, TrainingService, MonetizationService, CodesService.
 **Controllers (client):** ThrowModeController (spot prompt, entry/leave cinematic, over-the-shoulder camera, LEAVE), AimController (hold-to-aim input, timing meter UI, target circle), ThrowController (boomerang flights), ThrowPose (stance, wind-up, release), CatchFX (camera push-in/follow, impact frame, flash, speed lines, shake), AnimalRenderer (incl. tag stacking/fading), UIController.
 
 **Platforms:** mobile first. Big hold-to-aim, readable UI, works on small phones.
