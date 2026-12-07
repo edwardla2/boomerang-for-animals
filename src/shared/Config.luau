@@ -268,9 +268,25 @@ Config.Meter = {
 ---------------------------------------------------------------------------
 Config.Feel = {
 	SpinRevolutionsPerSecond = 7,
-	FreezeFrameSeconds = 0.07,
+	FreezeFrameSeconds = 0.1, -- boomerang holds at the catch point (shared timeline)
 	CameraKickMagnitude = 0.5, -- studs of camera shake on catch
 	CameraKickDuration = 0.18,
+	-- Camera follows your boomerang outward on release, then eases back
+	CameraFollowWeight = 0.5, -- 0 = keep looking ahead, 1 = look straight at the boomerang
+	CameraFollowPush = 6, -- studs the camera slides toward the boomerang at full weight
+	CameraFollowInSeconds = 0.25,
+	CameraFollowOutSeconds = 0.45, -- after the boomerang turns around
+	-- Catch flash + speed lines (screen UI, local thrower only)
+	FlashColor = Color3.fromRGB(255, 255, 255),
+	FlashStartTransparency = 0.35,
+	FlashSeconds = 0.2,
+	SpeedLineCount = 20,
+	SpeedLineSeconds = 0.35,
+	SpeedLineThickness = 7, -- px
+	SpeedLineLength = 0.22, -- fraction of the screen's short side
+	SpeedLineStartRadius = 0.08, -- fraction of the short side, from the catch point
+	SpeedLineEndRadius = 0.6,
+	SpeedLineColor = Color3.fromRGB(255, 255, 255),
 	CatchPopScale = 1.35, -- animal scale punch when grabbed
 	CatchPopSeconds = 0.15,
 	CarryHangOffset = 0.8, -- gap between boomerang and the top of the carried animal

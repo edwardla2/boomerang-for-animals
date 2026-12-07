@@ -17,6 +17,7 @@ local BoomerangPath = require(ReplicatedStorage.Shared.BoomerangPath)
 local AnimalCatalog = require(ReplicatedStorage.Shared.AnimalCatalog)
 local AnimalRenderer = require(script.Parent.AnimalRenderer)
 local ThrowSwing = require(script.Parent.ThrowSwing)
+local CatchFX = require(script.Parent.CatchFX)
 
 type Throw = {
 	Flight: Types.Flight,
@@ -27,6 +28,7 @@ type Throw = {
 	Carried: Model?,
 	CarriedDef: Types.AnimalDef?,
 	CarriedRotation: CFrame,
+	GrabClock: number, -- os.clock() of the grab, for the catch pop
 }
 
 local ThrowController = {}
@@ -132,6 +134,7 @@ local function startThrow(flight: Types.Flight, thrower: Player?, catch: Types.C
 		Carried = nil,
 		CarriedDef = nil,
 		CarriedRotation = CFrame.identity,
+		GrabClock = 0,
 	}
 	table.insert(throws, throw)
 	ThrowSwing.play(thrower and thrower.Character)
@@ -187,7 +190,13 @@ function ThrowController.throw(target: Vector3): boolean
 	lastLocalThrowTime = now
 	nextClientThrowId += 1
 	local flight = BoomerangPath.new(Layout.launchPoint(plotIndex), target, now)
-	pending[nextClientThrowId] = startThrow(flight, localPlayer, nil)
+	local throw = startThrow(flight, localPlayer, nil)
+	pending[nextClientThrowId] = throw
+	CatchFX.follow(function()
+		return if throw.Model.Parent then throw.Model:GetPivot().Position else nil
+	end, function()
+		return serverNow() - throw.Flight.StartTime >= throw.Flight.TurnTime + throw.Flight.FreezeTime
+	end)
 	requestRemote:FireServer(nextClientThrowId, target, now)
 	return true
 end
@@ -233,7 +242,11 @@ local function grabAnimal(throw: Throw, catch: Types.CatchInfo)
 	throw.CarriedRotation = model:GetPivot().Rotation
 	throw.Carried = model
 	throw.CarriedDef = def
+	throw.GrabClock = os.clock()
 	model.Parent = container
+	if throw.Thrower == localPlayer then
+		CatchFX.catch(throw.Flight.TurnPoint)
+	end
 end
 
 local function render()
@@ -267,6 +280,12 @@ local function render()
 			local minY = Config.World.GroundY + def.Size.Y / 2 + feel.CarryMinClearance
 			local y = math.max(pos.Y - feel.BoomerangArmSize.Y / 2 - feel.CarryHangOffset - def.Size.Y / 2, minY)
 			carried:PivotTo(CFrame.new(pos.X, y, pos.Z) * throw.CarriedRotation)
+			local popT = (os.clock() - throw.GrabClock) / feel.CatchPopSeconds
+			if popT < 1 then
+				carried:ScaleTo(1 + (feel.CatchPopScale - 1) * math.sin(math.pi * popT))
+			elseif carried:GetScale() ~= 1 then
+				carried:ScaleTo(1)
+			end
 		end
 	end
 end
