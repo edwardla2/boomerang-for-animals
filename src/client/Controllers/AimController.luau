@@ -19,6 +19,7 @@ local BoomerangPath = require(ReplicatedStorage.Shared.BoomerangPath)
 local ThrowController = require(script.Parent.ThrowController)
 local AnimalRenderer = require(script.Parent.AnimalRenderer)
 local ThrowModeController = require(script.Parent.ThrowModeController)
+local ThrowPose = require(script.Parent.ThrowPose)
 
 type Aiming = {
 	Input: InputObject?, -- touch input being tracked (nil = mouse)
@@ -214,6 +215,7 @@ local function begin(input: InputObject?)
 	end
 	-- The throw-mode camera is scripted, so dragging aims instead of orbiting.
 	aiming = { Input = input, MeterStart = nil, Target = nil }
+	ThrowPose.setWindUp(true)
 end
 
 local function finish(throwIt: boolean)
@@ -222,6 +224,7 @@ local function finish(throwIt: boolean)
 		return
 	end
 	aiming = nil
+	ThrowPose.setWindUp(false)
 	setVisible(false, nil)
 	AnimalRenderer.setFocus(nil)
 	if throwIt and state.MeterStart ~= nil and state.Target ~= nil then

@@ -419,24 +419,45 @@ Config.Meter = {
 Config.Feel = {
 	SpinRevolutionsPerSecond = 7,
 	FreezeFrameSeconds = 0.1, -- boomerang holds at the catch point (shared timeline)
-	CameraKickMagnitude = 0.5, -- studs of camera shake on catch
-	CameraKickDuration = 0.18,
 	-- Camera follows your boomerang outward on release, then eases back
-	CameraFollowWeight = 0.5, -- 0 = keep looking ahead, 1 = look straight at the boomerang
-	CameraFollowPush = 6, -- studs the camera slides toward the boomerang at full weight
-	CameraFollowInSeconds = 0.25,
+	CameraFollowWeight = 0.4, -- 0 = keep looking ahead, 1 = look straight at the boomerang
+	CameraFollowPush = 9, -- studs the camera glides forward at full weight (scaled by how far out it is)
+	CameraFollowInSeconds = 0.2,
 	CameraFollowOutSeconds = 0.45, -- after the boomerang turns around
-	-- Catch flash + speed lines (screen UI, local thrower only)
+	-- Release (anime): quick push-in, flash, radial speed lines from the screen centre
+	PushInDistance = 3, -- studs the camera darts forward on release
+	PushInSeconds = 0.07,
+	PushHoldSeconds = 0.12,
+	PushOutSeconds = 0.35,
+	ReleaseFlashColor = Color3.fromRGB(255, 255, 255),
+	ReleaseFlashStartTransparency = 0.55,
+	ReleaseFlashSeconds = 0.12,
+	ReleaseLineCount = 26,
+	ReleaseLineSeconds = 0.3,
+	ReleaseLineColor = Color3.fromRGB(255, 255, 255),
+	ReleaseLineThickness = 5, -- px
+	ReleaseLineLength = 0.3, -- fraction of the screen's short side
+	ReleaseLineStartRadius = 0.25, -- fraction of the short side, from the screen centre
+	ReleaseLineEndRadius = 0.85,
+	-- Catch: impact frame (stark black-and-white frame during the freeze), flash, shake, ink lines
+	ImpactFrameSeconds = 0.09, -- high-contrast frame (keep <= FreezeFrameSeconds)
+	ImpactSaturation = -1,
+	ImpactContrast = 1.2,
+	ImpactBrightness = 0.15,
+	ImpactShakeMagnitude = 1.1, -- studs
+	ImpactShakeSeconds = 0.35,
+	ImpactPunchDistance = 2.5, -- studs the camera lunges toward the catch
+	ImpactPunchSeconds = 0.3,
 	FlashColor = Color3.fromRGB(255, 255, 255),
-	FlashStartTransparency = 0.35,
-	FlashSeconds = 0.2,
-	SpeedLineCount = 20,
+	FlashStartTransparency = 0.1,
+	FlashSeconds = 0.22,
+	SpeedLineCount = 22,
 	SpeedLineSeconds = 0.35,
 	SpeedLineThickness = 7, -- px
-	SpeedLineLength = 0.22, -- fraction of the screen's short side
+	SpeedLineLength = 0.24, -- fraction of the screen's short side
 	SpeedLineStartRadius = 0.08, -- fraction of the short side, from the catch point
-	SpeedLineEndRadius = 0.6,
-	SpeedLineColor = Color3.fromRGB(255, 255, 255),
+	SpeedLineEndRadius = 0.65,
+	SpeedLineColor = Color3.fromRGB(20, 15, 30), -- dark ink lines read against the bright sky
 	CatchPopScale = 1.35, -- animal scale punch when grabbed
 	CatchPopSeconds = 0.15,
 	CarryHangOffset = 0.8, -- gap between boomerang and the top of the carried animal
@@ -451,12 +472,14 @@ Config.Feel = {
 	TrailWidth = 0.9,
 	TrailStartTransparency = 0.05,
 	TrailLightEmission = 1,
-	-- Throw swing (code-driven, right shoulder; one-shot on release)
-	SwingBackDegrees = 60, -- quick pull back
-	SwingBackSeconds = 0.07,
-	SwingForwardDegrees = 110, -- peak of the follow-through
-	SwingForwardSeconds = 0.14,
-	SwingRecoverSeconds = 0.3,
+	-- Code-driven throw poses (angles in Config.Pose)
+	StanceBlendSeconds = 0.25, -- into / out of the throwing stance
+	WindUpSeconds = 0.12, -- snap into the wind-up when you start holding
+	WhipSeconds = 0.08, -- wind-up -> release pose (fast!)
+	FollowThroughHoldSeconds = 0.14,
+	RecoverSeconds = 0.25, -- release pose -> stance
+	-- Boomerang held in the hand while in throw mode (hidden while it's out)
+	HeldGrip = CFrame.new(0, -0.45, -0.35) * CFrame.Angles(math.rad(90), 0, 0),
 	-- Throw mode entry / exit cinematic (GDD §1c)
 	EnterSwoopSeconds = 1.0, -- camera swoop to over-the-shoulder
 	EnterSwoopArc = 5, -- studs the swoop rises in the middle
@@ -469,6 +492,44 @@ Config.Feel = {
 	BannerShakeSeconds = 0.2,
 	LeaveSwoopSeconds = 0.4, -- quick reverse swoop back to the normal camera
 }
+
+---------------------------------------------------------------------------
+-- Throw poses (degrees per R15 joint, as X / Y / Z joint rotations:
+-- X = pitch (+ swings a hanging limb forward), Y = twist (+ turns left),
+-- Z = roll (+ swings a hanging limb out to the right)). Snappy and exaggerated.
+---------------------------------------------------------------------------
+local deg = Vector3.new
+Config.Pose = {
+	Stance = {
+		Waist = deg(0, -15, 0),
+		RightShoulder = deg(-25, 0, 10),
+		LeftShoulder = deg(35, 0, -10),
+		RightHip = deg(10, 0, 14),
+		LeftHip = deg(-8, 0, -14),
+		RightKnee = deg(-18, 0, 0),
+		LeftKnee = deg(-10, 0, 0),
+	},
+	WindUp = {
+		Waist = deg(-12, -45, 0), -- lean back, twist the throwing shoulder away
+		RightShoulder = deg(-155, 0, 25), -- arm cocked way back over the shoulder
+		RightElbow = deg(70, 0, 0),
+		LeftShoulder = deg(85, 0, -15), -- off hand points at the target
+		RightHip = deg(18, 0, 16),
+		LeftHip = deg(-14, 0, -16),
+		RightKnee = deg(-30, 0, 0),
+		LeftKnee = deg(-12, 0, 0),
+	},
+	Release = {
+		Waist = deg(18, 35, 0), -- whip round and lunge forward
+		RightShoulder = deg(105, 0, -10), -- full follow-through
+		RightElbow = deg(5, 0, 0),
+		LeftShoulder = deg(-40, 0, -20),
+		RightHip = deg(-10, 0, 12),
+		LeftHip = deg(25, 0, -12),
+		RightKnee = deg(-8, 0, 0),
+		LeftKnee = deg(-35, 0, 0),
+	},
+} :: { [string]: { [string]: Vector3 } }
 
 ---------------------------------------------------------------------------
 -- Debug

@@ -17,7 +17,7 @@ local BoomerangPath = require(ReplicatedStorage.Shared.BoomerangPath)
 local AnimalCatalog = require(ReplicatedStorage.Shared.AnimalCatalog)
 local BoomerangBuilder = require(ReplicatedStorage.Shared.BoomerangBuilder)
 local AnimalRenderer = require(script.Parent.AnimalRenderer)
-local ThrowSwing = require(script.Parent.ThrowSwing)
+local ThrowPose = require(script.Parent.ThrowPose)
 local CatchFX = require(script.Parent.CatchFX)
 
 type Throw = {
@@ -126,8 +126,47 @@ local function startThrow(flight: Types.Flight, thrower: Player?, catch: Types.C
 		GrabClock = 0,
 	}
 	table.insert(throws, throw)
-	ThrowSwing.play(thrower and thrower.Character)
+	ThrowPose.release(thrower and thrower.Character)
 	return throw
+end
+
+-- Boomerang in the hand of each player in throw mode, hidden while one of
+-- theirs is out.
+local held: { [Player]: Model } = {}
+
+local function inFlightFor(player: Player): boolean
+	for _, throw in throws do
+		if throw.Thrower == player then
+			return true
+		end
+	end
+	return false
+end
+
+local function updateHeld()
+	for _, player in Players:GetPlayers() do
+		local character = player.Character
+		local hand = character and character:FindFirstChild("RightHand")
+		local show = player:GetAttribute("InThrowMode") == true
+			and hand ~= nil
+			and hand:IsA("BasePart")
+			and not inFlightFor(player)
+		local model = held[player]
+		if show and hand and hand:IsA("BasePart") then
+			local m = model or BoomerangBuilder.build(lookFor(player), "HeldBoomerang")
+			held[player] = m
+			m:PivotTo(hand.CFrame * Config.Feel.HeldGrip)
+			m.Parent = container
+		elseif model then
+			model.Parent = nil
+		end
+	end
+	for player, model in held do
+		if not player.Parent then
+			model:Destroy()
+			held[player] = nil
+		end
+	end
 end
 
 local function destroyThrow(throw: Throw)
@@ -181,6 +220,7 @@ function ThrowController.throw(target: Vector3): boolean
 	local flight = BoomerangPath.new(Layout.launchPoint(plotIndex), target, now)
 	local throw = startThrow(flight, localPlayer, nil)
 	pending[nextClientThrowId] = throw
+	CatchFX.release()
 	CatchFX.follow(function()
 		return if throw.Model.Parent then throw.Model:GetPivot().Position else nil
 	end, function()
@@ -239,6 +279,7 @@ local function grabAnimal(throw: Throw, catch: Types.CatchInfo)
 end
 
 local function render()
+	updateHeld()
 	local now = serverNow()
 	local feel = Config.Feel
 	for i = #throws, 1, -1 do

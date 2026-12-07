@@ -4,7 +4,7 @@
 local Controllers = script.Parent.Controllers
 local ORDER = {
 	"SpawnCamera",
-	"ThrowSwing",
+	"ThrowPose",
 	"CatchFX",
 	"ThrowModeController",
 	"AnimalRenderer",
