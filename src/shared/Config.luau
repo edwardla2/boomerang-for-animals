@@ -33,6 +33,26 @@ Config.World = {
 	ZoneSignHeight = 10,
 }
 
+-- Look of the code-built greybox world (sizes in studs).
+Config.WorldStyle = {
+	GroundColor = Color3.fromRGB(96, 160, 72),
+	GroundMargin = 40, -- ground extends this far past the outermost plots and lane ends
+	GroundDrop = 0.05, -- ground top sits this far below lane strips (avoids z-fighting)
+	StripThickness = 1,
+	RailColor = Color3.fromRGB(235, 225, 200),
+	PlatformColor = Color3.fromRGB(170, 120, 70),
+	PenFloorColor = Color3.fromRGB(205, 175, 120),
+	PenFenceColor = Color3.fromRGB(140, 95, 55),
+	PenFenceHeight = 2.5,
+	PenFenceThickness = 0.6,
+	SignSize = Vector3.new(12, 4, 0.5),
+	SignColor = Color3.fromRGB(80, 55, 35),
+	SignTextColor = Color3.fromRGB(255, 245, 220),
+	OwnerSignHeight = 12, -- above the pen floor
+	OwnerSignSize = UDim2.fromOffset(220, 50),
+	SpawnPadSize = Vector3.new(6, 0.2, 6),
+}
+
 Config.Zones = {
 	{
 		Id = "Meadow",
