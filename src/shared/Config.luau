@@ -1,0 +1,183 @@
+--!strict
+-- Every tunable number in the game lives here. Services and controllers read
+-- from this module; they must not hard-code gameplay values.
+
+local Types = require(script.Parent.Types)
+
+type ZoneDef = Types.ZoneDef
+type RarityDef = Types.RarityDef
+type AnimalDef = Types.AnimalDef
+
+local Config = {}
+
+---------------------------------------------------------------------------
+-- World layout (studs). Each plot's lane runs along +Z from the front edge
+-- of its throwing platform ("lane origin").
+---------------------------------------------------------------------------
+Config.World = {
+	PlotCount = 6,
+	PlotSpacing = 64, -- X distance between neighbouring lane centres
+	OriginZ = -180, -- world Z of every lane origin
+	GroundY = 0,
+	GroundThickness = 2,
+	LaneWidth = 40,
+	LaneStartGap = 8, -- gap between platform front edge and the start of zone 1
+	ZoneLength = 120,
+	ZoneCount = 3, -- zones built in the MVP lane
+	ActiveZoneCount = 1, -- Milestone 1: only the Meadow spawns animals and can be aimed at
+	LaneEdgeHeight = 1.5, -- low rails along lane sides
+	LaneEdgeWidth = 1,
+	PlatformSize = Vector3.new(24, 2, 14),
+	PenSize = Vector3.new(36, 1, 26),
+	PenGap = 4, -- between back of platform and front of pen
+	ZoneSignHeight = 10,
+}
+
+Config.Zones = {
+	{
+		Id = "Meadow",
+		DisplayName = "Meadow",
+		RangeRequired = 0,
+		GroundColor = Color3.fromRGB(124, 196, 92),
+	},
+	{
+		Id = "Forest",
+		DisplayName = "Forest",
+		RangeRequired = 1_000,
+		GroundColor = Color3.fromRGB(58, 125, 68),
+	},
+	{
+		Id = "Savanna",
+		DisplayName = "Savanna",
+		RangeRequired = 25_000,
+		GroundColor = Color3.fromRGB(214, 184, 106),
+	},
+} :: { ZoneDef }
+
+---------------------------------------------------------------------------
+-- Rarity
+---------------------------------------------------------------------------
+Config.RarityOrder = { "Common", "Uncommon", "Rare", "Epic", "Legendary" } :: { Types.Rarity }
+
+Config.Rarities = {
+	Common = { SpawnWeight = 60, Speed = 6, GlowColor = nil, Particles = false },
+	Uncommon = { SpawnWeight = 25, Speed = 8, GlowColor = Color3.fromRGB(80, 220, 90), Particles = false },
+	Rare = { SpawnWeight = 10, Speed = 10, GlowColor = Color3.fromRGB(70, 140, 255), Particles = false },
+	Epic = { SpawnWeight = 4, Speed = 12, GlowColor = Color3.fromRGB(170, 80, 255), Particles = false },
+	Legendary = { SpawnWeight = 1, Speed = 14, GlowColor = Color3.fromRGB(255, 200, 40), Particles = true },
+} :: { [string]: RarityDef }
+
+---------------------------------------------------------------------------
+-- Animals (GDD §4). Colours and sizes are placeholder-art values.
+---------------------------------------------------------------------------
+local function animal(
+	id: string,
+	displayName: string,
+	zone: number,
+	rarity: Types.Rarity,
+	income: number,
+	color: Color3,
+	size: Vector3
+): AnimalDef
+	return {
+		Id = id,
+		DisplayName = displayName,
+		Zone = zone,
+		Rarity = rarity,
+		IncomePerSecond = income,
+		Color = color,
+		Size = size,
+	}
+end
+
+local rgb = Color3.fromRGB
+local v3 = Vector3.new
+
+Config.Animals = {
+	-- Meadow
+	animal("Bunny", "Bunny", 1, "Common", 1, rgb(200, 180, 160), v3(2, 2, 2.4)),
+	animal("Chicken", "Chicken", 1, "Common", 2, rgb(250, 248, 240), v3(1.8, 2.2, 2)),
+	animal("Sheep", "Sheep", 1, "Uncommon", 5, rgb(240, 240, 235), v3(3.4, 3, 4)),
+	animal("Pig", "Pig", 1, "Uncommon", 7, rgb(245, 170, 180), v3(3, 2.6, 4)),
+	animal("Fox", "Fox", 1, "Rare", 15, rgb(230, 120, 40), v3(2.4, 2.4, 4)),
+	animal("Owl", "Owl", 1, "Epic", 40, rgb(150, 110, 70), v3(2, 3, 2)),
+	animal("GoldenDeer", "Golden Deer", 1, "Legendary", 150, rgb(240, 200, 80), v3(3, 4.5, 5)),
+	-- Forest
+	animal("Squirrel", "Squirrel", 2, "Common", 30, rgb(170, 100, 50), v3(1.6, 1.8, 2.4)),
+	animal("Hedgehog", "Hedgehog", 2, "Common", 45, rgb(120, 95, 75), v3(2, 1.6, 2.4)),
+	animal("Raccoon", "Raccoon", 2, "Uncommon", 100, rgb(130, 130, 135), v3(2.4, 2.2, 3.4)),
+	animal("Wolf", "Wolf", 2, "Uncommon", 140, rgb(110, 115, 125), v3(2.6, 3, 5)),
+	animal("Bear", "Bear", 2, "Rare", 350, rgb(100, 70, 45), v3(4, 4, 6)),
+	animal("Moose", "Moose", 2, "Epic", 900, rgb(90, 65, 45), v3(4, 6, 7)),
+	animal("SpiritStag", "Spirit Stag", 2, "Legendary", 3_000, rgb(170, 240, 255), v3(3, 5, 5.5)),
+	-- Savanna
+	animal("Meerkat", "Meerkat", 3, "Common", 600, rgb(200, 160, 110), v3(1.4, 2.4, 1.6)),
+	animal("Zebra", "Zebra", 3, "Common", 900, rgb(235, 235, 235), v3(3, 4.5, 6)),
+	animal("Gazelle", "Gazelle", 3, "Uncommon", 2_000, rgb(205, 150, 90), v3(2.4, 3.6, 4.4)),
+	animal("Hyena", "Hyena", 3, "Uncommon", 2_800, rgb(165, 140, 100), v3(2.6, 3, 4.6)),
+	animal("Giraffe", "Giraffe", 3, "Rare", 7_000, rgb(230, 180, 90), v3(3, 9, 5)),
+	animal("Lion", "Lion", 3, "Epic", 18_000, rgb(215, 160, 70), v3(3.4, 3.8, 6)),
+	animal("SunElephant", "Sun Elephant", 3, "Legendary", 60_000, rgb(255, 170, 60), v3(6, 7, 9)),
+} :: { AnimalDef }
+
+---------------------------------------------------------------------------
+-- Animal spawning and wandering (per lane)
+---------------------------------------------------------------------------
+Config.Spawning = {
+	IntervalSeconds = 1.6, -- per active zone, per lane
+	MaxAnimalsPerZone = 12,
+	ZoneInset = 2, -- spawn/despawn this far inside the zone ends
+	EdgeMargin = 3, -- keep wander path this far inside the lane edges
+	WanderAmplitudeMin = 2,
+	WanderAmplitudeMax = 6,
+	WanderFrequencyMin = 0.06, -- Hz
+	WanderFrequencyMax = 0.18,
+	WanderSecondaryRatio = 0.35, -- second sine: amplitude ratio to the first
+	WanderSecondaryFrequencyScale = 2.7, -- second sine: frequency ratio to the first
+}
+
+---------------------------------------------------------------------------
+-- Throwing (server-validated timeline; shared by server and clients)
+---------------------------------------------------------------------------
+Config.Throw = {
+	CooldownSeconds = 1.2, -- Stick boomerang; per-boomerang values arrive with the shop (M2)
+	CooldownToleranceSeconds = 0.05, -- jitter allowance between consecutive throw times
+	MaxRewindSeconds = 0.25, -- lag compensation: oldest throw time the server accepts
+	LaunchHeight = 3, -- boomerang flight height above lane ground
+	MinAimDistance = 10, -- lane-local Z
+	AimEdgeMargin = 2, -- clamp aim this far inside the lane edges
+	OutboundTimeMin = 0.35, -- flight time at MinAimDistance
+	OutboundTimeMax = 0.85, -- flight time at the maximum aim distance
+	OutboundEasePower = 1.8, -- >1 = fast release, slowing toward the far point
+	ReturnTimeMultiplier = 1.0, -- empty return vs. outbound time for the same distance
+	CarryReturnTimeMultiplier = 1.15, -- carrying an animal comes back a little heavier
+	CurveWidthRatio = 0.22, -- sideways bulge as a fraction of flight distance
+	CurveWidthMin = 3,
+	CurveWidthMax = 16,
+	ArcHeight = 2.5, -- extra height at the middle of each leg
+	HitRadius = 3, -- added to the animal's footprint radius
+	HitSampleStep = 1 / 60, -- seconds between server hit-test samples
+	MaxInFlightPerPlayer = 3,
+}
+
+---------------------------------------------------------------------------
+-- Feel (client presentation; freeze-frame is also part of the shared timeline)
+---------------------------------------------------------------------------
+Config.Feel = {
+	SpinRevolutionsPerSecond = 5,
+	FreezeFrameSeconds = 0.07,
+	CameraKickMagnitude = 0.5, -- studs of camera shake on catch
+	CameraKickDuration = 0.18,
+	CatchPopScale = 1.35, -- animal scale punch when grabbed
+	CatchPopSeconds = 0.15,
+	CarryHangOffset = 2.2, -- animal hangs this far below the boomerang
+	CarryDangleDegrees = 14,
+	CarryDangleSpeed = 9, -- radians per second
+	TrailLifetime = 0.25,
+	HandBlendSeconds = 0.08, -- blend from hand to path at release
+	ToastSeconds = 1.6,
+	BoomerangSize = Vector3.new(2.4, 0.4, 0.8),
+	BoomerangColor = Color3.fromRGB(150, 100, 55),
+}
+
+return Config
