@@ -154,6 +154,7 @@ local v3 = Vector3.new
 
 Config.Animals = {
 	-- Meadow
+	-- Size here is a fallback; animals with voxel art derive it from the art.
 	animal("Bunny", "Bunny", 1, "Common", 1, rgb(200, 180, 160), v3(2, 2, 2.4)),
 	animal("Chicken", "Chicken", 1, "Common", 2, rgb(250, 248, 240), v3(1.8, 2.2, 2)),
 	animal("Sheep", "Sheep", 1, "Uncommon", 5, rgb(240, 240, 235), v3(3.4, 3, 4)),
@@ -207,15 +208,20 @@ Config.Spawning = {
 	TickSeconds = 0.1, -- server spawn/despawn loop interval
 }
 
--- Placeholder animal look (client).
+-- Animal look (client). Meadow animals are voxel models (VoxelArt); others
+-- fall back to a placeholder box + head until their art exists (M2).
 Config.AnimalStyle = {
-	HeadScale = 0.5, -- head cube edge as a fraction of the smaller body X/Y
+	VoxelUnit = 0.5, -- studs per voxel grid unit
+	HeadScale = 0.5, -- placeholder head cube edge as a fraction of the smaller body X/Y
 	RingThickness = 0.2,
-	RingPadding = 1.5, -- ring diameter beyond the body footprint
-	LabelSize = UDim2.fromOffset(140, 32),
-	LabelHeight = 1.5, -- studs above the body top
-	LabelMaxDistance = 140,
-	LabelMinRarity = "Rare", -- name labels only at this rarity and above
+	RingPadding = 0.8, -- glow disc diameter beyond the body footprint
+	RingTransparency = 0.55,
+	TagMinRarity = "Rare", -- floating RARE / EPIC / LEGENDARY tag + name from here up
+	TagSize = UDim2.fromOffset(150, 64),
+	TagHeight = 2, -- studs above the body top
+	TagMaxDistance = 160,
+	TagChipFraction = 0.55, -- share of the tag height used by the rarity chip
+	TagStrokeThickness = 3,
 	HopHeight = 0.35,
 	HopsPerStud = 0.35, -- hop rate scales with walking speed
 	LegendarySparkleRate = 12,
@@ -334,13 +340,9 @@ Config.Feel = {
 	CarryDangleSpeed = 9, -- radians per second
 	HandBlendSeconds = 0.08, -- blend from hand to path at release
 	ToastSeconds = 1.6,
-	-- Boomerang model (two arms in a V)
-	BoomerangArmSize = Vector3.new(7, 0.8, 2.2), -- ~3x the first version
-	BoomerangArmAngleDegrees = 35, -- each arm's angle from the centre line
-	BoomerangColor = Color3.fromRGB(235, 140, 50),
-	BoomerangTipColor = Color3.fromRGB(255, 235, 170),
-	BoomerangTipLength = 1.6, -- light band at each arm end
-	BoomerangTiltDegrees = 12, -- bank so the V reads from the camera
+	-- Boomerang model: VoxelArt.Boomerang built at this many studs per grid unit
+	BoomerangVoxelUnit = 1.5,
+	BoomerangTiltDegrees = 35, -- bank so the V reads from behind the thrower
 	-- Trail
 	TrailLifetime = 0.3,
 	TrailWidth = 2.2,

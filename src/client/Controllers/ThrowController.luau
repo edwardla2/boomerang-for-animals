@@ -15,6 +15,8 @@ local Layout = require(ReplicatedStorage.Shared.Layout)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local BoomerangPath = require(ReplicatedStorage.Shared.BoomerangPath)
 local AnimalCatalog = require(ReplicatedStorage.Shared.AnimalCatalog)
+local VoxelArt = require(ReplicatedStorage.Shared.VoxelArt)
+local VoxelBuilder = require(ReplicatedStorage.Shared.VoxelBuilder)
 local AnimalRenderer = require(script.Parent.AnimalRenderer)
 local ThrowSwing = require(script.Parent.ThrowSwing)
 local CatchFX = require(script.Parent.CatchFX)
@@ -60,29 +62,12 @@ local function visualPart(name: string, size: Vector3, color: Color3): Part
 	return p
 end
 
--- Two arms in a V with light tips, pivot at the elbow-centre.
+-- Chunky voxel boomerang (VoxelArt.Boomerang), pivot at its centre.
+local boomerangUnit = Config.Feel.BoomerangVoxelUnit
+local boomerangHalfHeight = VoxelBuilder.extents(VoxelArt.Boomerang, boomerangUnit).Y / 2
+
 local function buildBoomerang(): Model
-	local feel = Config.Feel
-	local model = Instance.new("Model")
-	model.Name = "Boomerang"
-	local size = feel.BoomerangArmSize
-	local tipSize = Vector3.new(feel.BoomerangTipLength, size.Y * 1.02, size.Z * 1.02)
-	local first: Part? = nil
-	for _, sign in { -1, 1 } do
-		local armFrame = CFrame.Angles(0, sign * math.rad(feel.BoomerangArmAngleDegrees), 0)
-			* CFrame.new(sign * size.X / 2, 0, 0)
-		local arm = visualPart("Arm", size, feel.BoomerangColor)
-		arm.Material = Enum.Material.Wood
-		arm.CFrame = armFrame
-		arm.Parent = model
-		local tip = visualPart("Tip", tipSize, feel.BoomerangTipColor)
-		tip.CFrame = armFrame * CFrame.new(sign * (size.X - feel.BoomerangTipLength) / 2, 0, 0)
-		tip.Parent = model
-		first = first or arm
-	end
-	model.PrimaryPart = first
-	model.WorldPivot = CFrame.identity
-	return model
+	return VoxelBuilder.build(VoxelArt.Boomerang, boomerangUnit, "Boomerang")
 end
 
 -- Non-spinning invisible part carrying the trail, so the ribbon stays flat.
@@ -278,7 +263,7 @@ local function render()
 		local carried, def = throw.Carried, throw.CarriedDef
 		if carried and def then
 			local minY = Config.World.GroundY + def.Size.Y / 2 + feel.CarryMinClearance
-			local y = math.max(pos.Y - feel.BoomerangArmSize.Y / 2 - feel.CarryHangOffset - def.Size.Y / 2, minY)
+			local y = math.max(pos.Y - boomerangHalfHeight - feel.CarryHangOffset - def.Size.Y / 2, minY)
 			carried:PivotTo(CFrame.new(pos.X, y, pos.Z) * throw.CarriedRotation)
 			local popT = (os.clock() - throw.GrabClock) / feel.CatchPopSeconds
 			if popT < 1 then

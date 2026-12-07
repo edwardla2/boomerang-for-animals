@@ -11,6 +11,8 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Types = require(ReplicatedStorage.Shared.Types)
 local AnimalPath = require(ReplicatedStorage.Shared.AnimalPath)
 local AnimalCatalog = require(ReplicatedStorage.Shared.AnimalCatalog)
+local VoxelArt = require(ReplicatedStorage.Shared.VoxelArt)
+local VoxelBuilder = require(ReplicatedStorage.Shared.VoxelBuilder)
 
 type Entry = {
 	Def: Types.AnimalDef,
@@ -40,28 +42,101 @@ local function basePart(name: string, size: Vector3, color: Color3): Part
 	return p
 end
 
--- Placeholder model: body box, head cube, name label, rarity ring/sparkles.
--- Pivot is the body centre; the model faces its -Z (LookVector).
-function AnimalRenderer.buildModel(def: Types.AnimalDef): Model
+-- Placeholder for animals without voxel art yet: body box + head cube,
+-- welded to an invisible Root at the body centre.
+local function placeholderModel(def: Types.AnimalDef): Model
 	local style = Config.AnimalStyle
-	local rarity = Config.Rarities[def.Rarity]
 	local model = Instance.new("Model")
-	model.Name = def.Id
-
+	local root = basePart("Root", Vector3.one * 0.2, def.Color)
+	root.Transparency = 1
+	root.Parent = model
 	local body = basePart("Body", def.Size, def.Color)
-	body.CFrame = CFrame.identity
 	body.Parent = model
-
 	local headEdge = math.min(def.Size.X, def.Size.Y) * style.HeadScale
 	local head = basePart("Head", Vector3.one * headEdge, def.Color)
 	head.CFrame = CFrame.new(0, def.Size.Y / 2, -def.Size.Z / 2)
 	head.Parent = model
+	model.PrimaryPart = root
+	return model
+end
+
+local function outline(parent: Instance, thickness: number)
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = Config.UI.OutlineColor
+	stroke.Thickness = thickness
+	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
+	stroke.LineJoinMode = Enum.LineJoinMode.Round
+	stroke.Parent = parent
+end
+
+-- Floating rarity chip (RARE / EPIC / LEGENDARY) with the name under it.
+local function addTag(def: Types.AnimalDef, root: BasePart, color: Color3)
+	local style = Config.AnimalStyle
+	local billboard = Instance.new("BillboardGui")
+	billboard.Name = "RarityTag"
+	billboard.Size = style.TagSize
+	billboard.StudsOffsetWorldSpace = Vector3.new(0, def.Size.Y / 2 + style.TagHeight, 0)
+	billboard.MaxDistance = style.TagMaxDistance
+	billboard.LightInfluence = 0
+	billboard.Parent = root
+
+	local chip = Instance.new("TextLabel")
+	chip.Name = "Rarity"
+	chip.AnchorPoint = Vector2.new(0.5, 0)
+	chip.Position = UDim2.fromScale(0.5, 0)
+	chip.Size = UDim2.fromScale(0.8, style.TagChipFraction)
+	chip.BackgroundColor3 = color
+	chip.Text = string.upper(def.Rarity)
+	chip.Font = Config.UI.HeadingFont
+	chip.TextScaled = true
+	chip.TextColor3 = Config.UI.TextColor
+	chip.Parent = billboard
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0.3, 0)
+	corner.Parent = chip
+	local border = Instance.new("UIStroke")
+	border.Color = Config.UI.OutlineColor
+	border.Thickness = style.TagStrokeThickness
+	border.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	border.Parent = chip
+	local padding = Instance.new("UIPadding")
+	padding.PaddingTop = UDim.new(0.12, 0)
+	padding.PaddingBottom = UDim.new(0.08, 0)
+	padding.Parent = chip
+	outline(chip, style.TagStrokeThickness - 1)
+
+	local name = Instance.new("TextLabel")
+	name.Name = "AnimalName"
+	name.Position = UDim2.fromScale(0, style.TagChipFraction)
+	name.Size = UDim2.fromScale(1, 1 - style.TagChipFraction)
+	name.BackgroundTransparency = 1
+	name.Text = def.DisplayName
+	name.Font = Config.UI.HeadingFont
+	name.TextScaled = true
+	name.TextColor3 = Config.UI.TextColor
+	name.Parent = billboard
+	outline(name, style.TagStrokeThickness - 1)
+end
+
+-- Voxel model (or placeholder) + glow ring (Uncommon+), sparkles (Legendary)
+-- and rarity tag (Rare+). Pivot is the body centre; the model faces -Z.
+function AnimalRenderer.buildModel(def: Types.AnimalDef): Model
+	local style = Config.AnimalStyle
+	local rarity = Config.Rarities[def.Rarity]
+	local art = VoxelArt.Animals[def.Id]
+	local model = if art
+		then VoxelBuilder.build(art, VoxelBuilder.unitFor(art, style.VoxelUnit), def.Id)
+		else placeholderModel(def)
+	model.Name = def.Id
+	local root = model.PrimaryPart :: BasePart
 
 	if rarity.GlowColor then
 		local diameter = math.max(def.Size.X, def.Size.Z) + style.RingPadding
 		local ring = basePart("Ring", Vector3.new(style.RingThickness, diameter, diameter), rarity.GlowColor)
 		ring.Shape = Enum.PartType.Cylinder
 		ring.Material = Enum.Material.Neon
+		ring.Transparency = style.RingTransparency
+		ring.CastShadow = false
 		ring.CFrame = CFrame.new(0, -def.Size.Y / 2 + style.RingThickness / 2, 0) * CFrame.Angles(0, 0, math.pi / 2)
 		ring.Parent = model
 	end
@@ -71,30 +146,12 @@ function AnimalRenderer.buildModel(def: Types.AnimalDef): Model
 		sparkles.Rate = style.LegendarySparkleRate
 		sparkles.Color = ColorSequence.new(rarity.GlowColor or Color3.new(1, 1, 1))
 		sparkles.LightEmission = 1
-		sparkles.Parent = body
+		sparkles.Parent = root
 	end
 
-	if not AnimalRenderer.hasLabel(def) then
-		model.PrimaryPart = body
-		return model
+	if AnimalRenderer.hasTag(def) then
+		addTag(def, root, rarity.GlowColor or Config.UI.TextColor)
 	end
-
-	local billboard = Instance.new("BillboardGui")
-	billboard.Size = style.LabelSize
-	billboard.StudsOffsetWorldSpace = Vector3.new(0, def.Size.Y / 2 + style.LabelHeight, 0)
-	billboard.MaxDistance = style.LabelMaxDistance
-	billboard.Parent = body
-	local label = Instance.new("TextLabel")
-	label.Size = UDim2.fromScale(1, 1)
-	label.BackgroundTransparency = 1
-	label.Text = def.DisplayName
-	label.TextScaled = true
-	label.Font = Enum.Font.FredokaOne
-	label.TextColor3 = rarity.GlowColor or Color3.new(1, 1, 1)
-	label.TextStrokeTransparency = 0.3
-	label.Parent = billboard
-
-	model.PrimaryPart = body
 	return model
 end
 
@@ -102,9 +159,9 @@ local function rarityRank(rarity: string): number
 	return table.find(Config.RarityOrder, rarity :: any) or 0
 end
 
--- Name labels only from AnimalStyle.LabelMinRarity up; lower rarities rely on the glow.
-function AnimalRenderer.hasLabel(def: Types.AnimalDef): boolean
-	return rarityRank(def.Rarity) >= rarityRank(Config.AnimalStyle.LabelMinRarity)
+-- Rarity tags only from AnimalStyle.TagMinRarity up; Uncommon relies on its glow.
+function AnimalRenderer.hasTag(def: Types.AnimalDef): boolean
+	return rarityRank(def.Rarity) >= rarityRank(Config.AnimalStyle.TagMinRarity)
 end
 
 local function hopOffset(path: Types.AnimalPath, time: number): number
