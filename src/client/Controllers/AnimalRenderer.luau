@@ -1,5 +1,5 @@
 --!strict
--- Draws every lane animal from its replicated AnimalPath inputs. Positions are
+-- Draws every field animal from its replicated AnimalPath inputs. Positions are
 -- computed locally each frame from server time, so movement is smooth and
 -- matches the server's hit tests exactly.
 
@@ -236,6 +236,12 @@ local function render()
 		local visible = AnimalPath.isActive(entry.Path, t) and not (typeof(caughtAt) == "number" and t >= caughtAt)
 		if visible then
 			entry.Model:PivotTo(AnimalRenderer.bodyCFrame(entry.Def, entry.Path, t))
+			-- Pop in at spawn, shrink away at despawn.
+			local e = t - entry.Path.SpawnTime
+			local pop = math.clamp(math.min(e, entry.Path.Duration - e) / Config.AnimalStyle.SpawnPopSeconds, 0.05, 1)
+			if pop < 1 or entry.Model:GetScale() ~= 1 then
+				entry.Model:ScaleTo(pop)
+			end
 			if not entry.Shown then
 				entry.Model.Parent = container
 				entry.Shown = true

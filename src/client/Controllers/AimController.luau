@@ -1,6 +1,6 @@
 --!strict
 -- Hold-to-aim + timing meter (mouse and touch). Press and hold anywhere in the
--- game view (not on UI): a target circle appears in your lane, following the
+-- game view (not on UI): a target circle appears in your field, following the
 -- pointer's direction. While you hold, a timing meter on the left of the screen
 -- bounces 0 -> max -> 0 -> max (Config.Aim.SweepSeconds per sweep) and the
 -- circle slides in and out along the aim in sync. Release throws at the

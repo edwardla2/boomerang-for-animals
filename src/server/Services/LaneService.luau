@@ -1,5 +1,5 @@
 --!strict
--- Per-plot animal spawning. Each animal is server state plus a replicated
+-- Per-plot animal spawning across each field's zone bands. Each animal is server state plus a replicated
 -- Configuration in ReplicatedStorage.LaneAnimals carrying the inputs to
 -- AnimalPath (Kind, Plot, Zone, Seed, Speed, SpawnTime). Clients animate from
 -- those; nothing moves over the network after spawn.
@@ -114,10 +114,10 @@ local function openLane(plotIndex: number)
 	for zone = 1, Config.World.ActiveZoneCount do
 		nextSpawnAt[plotIndex][zone] = t + s.IntervalSeconds
 		if s.PrewarmOnAssign then
-			-- Backdate spawns so the lane already looks lived-in. Animals whose
+			-- Backdate spawns so the field already looks lived-in. Animals whose
 			-- backdated walk would already be over are simply skipped.
 			for k = 0, s.MaxAnimalsPerZone - 1 do
-				local record = spawnAnimal(plotIndex, zone, t - k * s.IntervalSeconds)
+				local record = spawnAnimal(plotIndex, zone, t - k * s.PrewarmSpacingSeconds)
 				if record and not AnimalPath.isActive(record.Path, t) then
 					record.Instance:Destroy()
 					animalsByPlot[plotIndex][record.Id] = nil
@@ -160,7 +160,7 @@ local function tick()
 	end
 end
 
--- Uncaught animals in a plot's lane (may include ones not yet/no longer walking;
+-- Uncaught animals in a plot's field (may include ones not yet/no longer walking;
 -- callers check AnimalPath.isActive at the time they care about).
 function LaneService.getAnimals(plotIndex: number): { AnimalRecord }
 	local list = {}

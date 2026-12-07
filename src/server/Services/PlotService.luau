@@ -79,7 +79,7 @@ function PlotService.start()
 	local function onPlayer(player: Player)
 		assign(player)
 		-- Characters load only after the plot is assigned and are moved onto the
-		-- player's own platform, facing the lane (the client then aligns the camera).
+		-- player's own platform, facing the field (the client then aligns the camera).
 		player.CharacterAdded:Connect(function(character)
 			local plotIndex = PlotService.getPlotIndex(player)
 			if plotIndex then

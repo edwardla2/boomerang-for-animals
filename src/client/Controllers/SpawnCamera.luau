@@ -1,6 +1,6 @@
 --!strict
 -- After each spawn, wait for the server to place the character on its plot,
--- then point the camera down the lane from behind the character.
+-- then point the camera out over the field from behind the character.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -22,7 +22,7 @@ local function onCharacter(character: Model)
 	end
 	local origin = Layout.plotOrigin(plotIndex)
 	local deadline = os.clock() + Config.Camera.SpawnSettleTimeout
-	-- Placed = horizontally over our own platform (just behind the lane origin).
+	-- Placed = horizontally over our own platform (just behind the plot origin).
 	while os.clock() < deadline do
 		local flat = Vector3.new(root.Position.X - origin.X, 0, root.Position.Z - origin.Z)
 		if flat.Magnitude <= Config.World.PlatformSize.Z / 2 + Config.Camera.SpawnSettleDistance then

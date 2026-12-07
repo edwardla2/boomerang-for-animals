@@ -11,22 +11,27 @@ type AnimalDef = Types.AnimalDef
 local Config = {}
 
 ---------------------------------------------------------------------------
--- World layout (studs). Each plot's lane runs along +Z from the front edge
--- of its throwing platform ("lane origin").
+-- World layout (studs). Each plot faces +Z onto its own wide field. The
+-- "plot origin" is the front edge of the throwing platform, centred on the
+-- field. Zones are horizontal bands across the field at increasing distance.
 ---------------------------------------------------------------------------
+local FIELD_WIDTH = 96
+local FIELD_GAP = 32 -- open ground between neighbouring fields (never overlap)
+
 Config.World = {
 	PlotCount = 6,
-	PlotSpacing = 64, -- X distance between neighbouring lane centres
-	OriginZ = -180, -- world Z of every lane origin
+	FieldWidth = FIELD_WIDTH,
+	FieldGap = FIELD_GAP,
+	PlotSpacing = FIELD_WIDTH + FIELD_GAP, -- X distance between neighbouring field centres
+	OriginZ = -180, -- world Z of every plot origin
 	GroundY = 0,
 	GroundThickness = 2,
-	LaneWidth = 40,
-	LaneStartGap = 8, -- gap between platform front edge and the start of zone 1
-	ZoneLength = 120,
-	ZoneCount = 3, -- zones built in the MVP lane
+	FieldStartGap = 8, -- gap between platform front edge and the start of zone 1
+	ZoneDepth = 48, -- depth (Z) of each zone band
+	ZoneCount = 3, -- zone bands built in the MVP field
 	ActiveZoneCount = 1, -- Milestone 1: only the Meadow spawns animals and can be aimed at
-	LaneEdgeHeight = 2, -- chunky brick rails along lane sides
-	LaneEdgeWidth = 2,
+	FieldEdgeHeight = 3, -- brick walls along the field sides (dividers between plots)
+	FieldEdgeWidth = 2,
 	PlatformSize = Vector3.new(24, 2, 14),
 	PenSize = Vector3.new(36, 1, 26),
 	PenGap = 4, -- between back of platform and front of pen
@@ -39,14 +44,14 @@ Config.World = {
 Config.WorldStyle = {
 	BlockMaterial = Enum.Material.SmoothPlastic,
 	StudTexture = "rbxassetid://137443881193431",
-	StudSize = 2, -- studs per stud-bump tile edge (bigger = chunkier toy look)
+	StudSize = 1, -- studs per stud-bump tile edge (1 = classic Roblox stud scale)
 	StudTransparency = 0, -- texture alpha already holds the shading
-	TileSize = 8, -- lane checkerboard tile edge (must divide LaneWidth and ZoneLength)
-	GroundTileSize = 16, -- checkerboard outside the lanes
+	TileSize = 8, -- field checkerboard tile edge (must divide FieldWidth and ZoneDepth)
+	GroundTileSize = 16, -- checkerboard outside the fields
 	GroundTileA = Color3.fromRGB(70, 175, 70),
 	GroundTileB = Color3.fromRGB(88, 192, 84),
-	GroundMargin = 40, -- ground extends this far past the outermost plots and lane ends
-	GroundDrop = 0.05, -- ground top sits this far below lane strips (avoids z-fighting)
+	GroundMargin = 40, -- ground extends this far past the outermost plots and field ends
+	GroundDrop = 0.05, -- ground top sits this far below field tiles (avoids z-fighting)
 	GroundTileRaise = 0.02, -- B tiles sit this far above the ground slab
 	StripThickness = 1,
 	PlatformColor = Color3.fromRGB(255, 150, 35),
@@ -119,11 +124,13 @@ Config.Zones = {
 Config.RarityOrder = { "Common", "Uncommon", "Rare", "Epic", "Legendary" } :: { Types.Rarity }
 
 Config.Rarities = {
-	Common = { SpawnWeight = 60, Speed = 6, GlowColor = nil, Particles = false },
-	Uncommon = { SpawnWeight = 25, Speed = 8, GlowColor = Color3.fromRGB(80, 220, 90), Particles = false },
-	Rare = { SpawnWeight = 10, Speed = 10, GlowColor = Color3.fromRGB(70, 140, 255), Particles = false },
-	Epic = { SpawnWeight = 4, Speed = 12, GlowColor = Color3.fromRGB(170, 80, 255), Particles = false },
-	Legendary = { SpawnWeight = 1, Speed = 14, GlowColor = Color3.fromRGB(255, 200, 40), Particles = true },
+	-- Speed = sideways walk speed (studs/s). Kept slow for now so leading a
+	-- target is forgiving; tune up after playtesting.
+	Common = { SpawnWeight = 60, Speed = 3, GlowColor = nil, Particles = false },
+	Uncommon = { SpawnWeight = 25, Speed = 3.5, GlowColor = Color3.fromRGB(80, 220, 90), Particles = false },
+	Rare = { SpawnWeight = 10, Speed = 4.25, GlowColor = Color3.fromRGB(70, 140, 255), Particles = false },
+	Epic = { SpawnWeight = 4, Speed = 5, GlowColor = Color3.fromRGB(170, 80, 255), Particles = false },
+	Legendary = { SpawnWeight = 1, Speed = 6, GlowColor = Color3.fromRGB(255, 200, 40), Particles = true },
 } :: { [string]: RarityDef }
 
 ---------------------------------------------------------------------------
@@ -180,7 +187,7 @@ Config.Animals = {
 	animal("SunElephant", "Sun Elephant", 3, "Legendary", 60_000, rgb(255, 170, 60), v3(6, 7, 9)),
 } :: { AnimalDef }
 
--- Camera snap after each spawn (client), so the view starts looking down the lane.
+-- Camera snap after each spawn (client), so the view starts looking out over the field.
 Config.Camera = {
 	SpawnBackDistance = 14,
 	SpawnHeight = 7,
@@ -190,20 +197,22 @@ Config.Camera = {
 }
 
 ---------------------------------------------------------------------------
--- Animal spawning and wandering (per lane)
+-- Animal spawning and sideways walking (per field band)
 ---------------------------------------------------------------------------
 Config.Spawning = {
-	IntervalSeconds = 1.6, -- per active zone, per lane
+	IntervalSeconds = 1.6, -- per active zone, per field
 	MaxAnimalsPerZone = 12,
-	ZoneInset = 2, -- spawn/despawn this far inside the zone ends
-	EdgeMargin = 3, -- keep wander path this far inside the lane edges
-	WanderAmplitudeMin = 2,
-	WanderAmplitudeMax = 6,
-	WanderFrequencyMin = 0.06, -- Hz
-	WanderFrequencyMax = 0.18,
-	WanderSecondaryRatio = 0.35, -- second sine: amplitude ratio to the first
-	WanderSecondaryFrequencyScale = 2.7, -- second sine: frequency ratio to the first
-	PrewarmOnAssign = true, -- fill a new owner's lane immediately (backdated spawn times)
+	RowInset = 5, -- walking rows stay this far inside the band's near/far edges
+	EdgeMargin = 4, -- animals turn around this far inside the field side walls
+	CrossingsMin = 1, -- each animal walks across the field this many times (turning at the edges) ...
+	CrossingsMax = 3, -- ... then despawns at an edge
+	WobbleAmplitudeMin = 0.3, -- small forward/back weave while walking (studs)
+	WobbleAmplitudeMax = 0.6,
+	WobbleFrequencyMin = 0.1, -- Hz
+	WobbleFrequencyMax = 0.2,
+	TurnStuds = 1.5, -- facing swings round over this much walking either side of an edge (visual only)
+	PrewarmOnAssign = true, -- fill a new owner's field immediately (backdated spawn times)
+	PrewarmSpacingSeconds = 5, -- backdate step between prewarmed animals
 	CaughtRemoveDelay = 1, -- seconds after the catch before the server deletes the replica
 	TickSeconds = 0.1, -- server spawn/despawn loop interval
 }
@@ -225,6 +234,7 @@ Config.AnimalStyle = {
 	HopHeight = 0.35,
 	HopsPerStud = 0.35, -- hop rate scales with walking speed
 	LegendarySparkleRate = 12,
+	SpawnPopSeconds = 0.25, -- scale in on spawn / out on despawn
 }
 
 ---------------------------------------------------------------------------
@@ -234,9 +244,10 @@ Config.Throw = {
 	CooldownSeconds = 1.2, -- Stick boomerang; per-boomerang values arrive with the shop (M2)
 	CooldownToleranceSeconds = 0.05, -- jitter allowance between consecutive throw times
 	MaxRewindSeconds = 0.25, -- lag compensation: oldest throw time the server accepts
-	LaunchHeight = 5, -- boomerang flight height above lane ground (about hand height on the platform)
-	OutboundTimeMin = 0.45, -- flight time to a target at Aim.MinDistance
-	OutboundTimeMax = 1.2, -- flight time to a target at Aim.MaxDistance
+	LaunchHeight = 5, -- boomerang flight height above field ground (about hand height on the platform)
+	-- Short flights keep the lead on sideways animals small (forgiving timing).
+	OutboundTimeMin = 0.35, -- flight time to a target at Aim.MinDistance
+	OutboundTimeMax = 0.8, -- flight time to a target at Aim.MaxDistance (cap for far throws)
 	OutboundEasePower = 1.6, -- >1 = fast release, slowing as it reaches the target
 	ReturnTimeMultiplier = 1.0, -- empty return vs. outbound time for the same distance
 	CarryReturnTimeMultiplier = 1.15, -- carrying an animal comes back a little heavier
@@ -250,19 +261,19 @@ Config.Throw = {
 ---------------------------------------------------------------------------
 -- Aim + timing meter (client input; distances/hit radius also validated on the server)
 ---------------------------------------------------------------------------
-local AIM_FAR_MARGIN = 2 -- farthest target stays this far inside the last active zone's end
+local AIM_FAR_MARGIN = 2 -- farthest target stays this far inside the last active band's far edge
 
 Config.Aim = {
 	MinDistance = 12, -- target distance from the launch point at meter 0
-	-- Meter max = your reach. M1: the end of the active zones (the Meadow).
+	-- Meter max = your reach. M1: the far edge of the active bands (the Meadow).
 	-- M2 replaces this with a per-player reach from Range.
-	MaxDistance = Config.World.LaneStartGap + Config.World.ZoneLength * Config.World.ActiveZoneCount - AIM_FAR_MARGIN,
+	MaxDistance = Config.World.FieldStartGap + Config.World.ZoneDepth * Config.World.ActiveZoneCount - AIM_FAR_MARGIN,
 	SweepSeconds = 1.2, -- one sweep, 0 -> max; the meter ping-pongs max -> 0 -> max ...
 	SweepShape = "Linear", -- "Linear" (constant speed) or "Sine" (lingers at the ends)
-	MaxAngleDegrees = 75, -- aim direction limit either side of straight down the lane
-	EdgeMargin = 2, -- target stays this far inside the lane edges
-	ValidationTolerance = 0.5, -- server slack on distance/lane checks (float noise)
-	HitRadius = 5, -- an animal whose centre is this close to the target when the boomerang arrives is caught
+	MaxAngleDegrees = 80, -- aim direction limit either side of straight out over the field
+	EdgeMargin = 2, -- target stays this far inside the field side walls
+	ValidationTolerance = 0.5, -- server slack on distance/field checks (float noise)
+	HitRadius = 6.5, -- generous for now: an animal whose centre is this close to the target on arrival is caught
 	-- Target circle
 	CircleThickness = 0.15,
 	CircleColor = Color3.fromRGB(255, 255, 255),

@@ -1,6 +1,6 @@
 --!strict
 -- Builds the voxel / brick world from Config at server start: checkerboard
--- ground, and per plot a throwing platform, a pen and a lane of zone tiles.
+-- ground, and per plot a throwing platform, a pen and a wide field of zone bands.
 
 local Lighting = game:GetService("Lighting")
 local Workspace = game:GetService("Workspace")
@@ -56,7 +56,7 @@ local function textLabel(text: string, color: Color3): TextLabel
 	return label
 end
 
-local function laneLength(): number
+local function fieldDepth(): number
 	return Layout.zoneEnd(Config.World.ZoneCount)
 end
 
@@ -67,7 +67,7 @@ local function buildGround(parent: Instance)
 	local minX = Layout.plotOrigin(1).X - w.PlotSpacing / 2 - s.GroundMargin
 	local maxX = Layout.plotOrigin(w.PlotCount).X + w.PlotSpacing / 2 + s.GroundMargin
 	local backZ = w.OriginZ - w.PlatformSize.Z - w.PenGap - w.PenSize.Z - s.GroundMargin
-	local frontZ = w.OriginZ + laneLength() + s.GroundMargin
+	local frontZ = w.OriginZ + fieldDepth() + s.GroundMargin
 	-- Snap to whole tiles so the pattern has no slivers.
 	local nx = math.ceil((maxX - minX) / tile)
 	local nz = math.ceil((frontZ - backZ) / tile)
@@ -98,11 +98,13 @@ local function buildGround(parent: Instance)
 	end
 end
 
-local function buildLane(plotIndex: number, parent: Instance)
+-- One plot's field: a checkerboard band per zone (own palette), brick walls
+-- down both sides (these divide neighbouring fields), and a sign per band.
+local function buildField(plotIndex: number, parent: Instance)
 	local w, s = Config.World, Config.WorldStyle
 	local origin = Layout.plotOrigin(plotIndex)
 	local tile = s.TileSize
-	local across = math.floor(w.LaneWidth / tile + 0.5)
+	local across = math.floor(w.FieldWidth / tile + 0.5)
 
 	for zoneIndex = 1, w.ZoneCount do
 		local zone = Config.Zones[zoneIndex]
@@ -113,14 +115,14 @@ local function buildLane(plotIndex: number, parent: Instance)
 		folder.Parent = parent
 
 		-- Checkerboard tiles.
-		local along = math.floor((z1 - z0) / tile + 0.5)
+		local deep = math.floor((z1 - z0) / tile + 0.5)
 		for ix = 0, across - 1 do
-			for iz = 0, along - 1 do
+			for iz = 0, deep - 1 do
 				part({
 					Name = "Tile",
 					Size = Vector3.new(tile, s.StripThickness, tile),
 					Position = origin + Vector3.new(
-						-w.LaneWidth / 2 + (ix + 0.5) * tile,
+						-w.FieldWidth / 2 + (ix + 0.5) * tile,
 						-s.StripThickness / 2,
 						z0 + (iz + 0.5) * tile
 					),
@@ -130,23 +132,27 @@ local function buildLane(plotIndex: number, parent: Instance)
 			end
 		end
 
-		-- Side rails for this zone, in the zone's colour.
+		-- Side walls for this band, in the zone's colour.
 		for _, side in { -1, 1 } do
 			part({
-				Name = "Rail",
-				Size = Vector3.new(w.LaneEdgeWidth, w.LaneEdgeHeight, z1 - z0),
-				Position = origin
-					+ Vector3.new(side * (w.LaneWidth / 2 + w.LaneEdgeWidth / 2), w.LaneEdgeHeight / 2, (z0 + z1) / 2),
+				Name = "Wall",
+				Size = Vector3.new(w.FieldEdgeWidth, w.FieldEdgeHeight, z1 - z0),
+				Position = origin + Vector3.new(
+					side * (w.FieldWidth / 2 + w.FieldEdgeWidth / 2),
+					w.FieldEdgeHeight / 2,
+					(z0 + z1) / 2
+				),
 				Color = palette.Rail,
 				Parent = folder,
 			})
 		end
 
-		-- Zone sign at the near edge of the zone, facing the platform (-Z).
+		-- Band sign at the near edge, just outside the left wall, facing the platform (-Z).
 		local sign = part({
 			Name = "Sign",
 			Size = s.SignSize,
-			Position = origin + Vector3.new(-w.LaneWidth / 2 - s.SignSize.X / 2, w.ZoneSignHeight, z0),
+			Position = origin
+				+ Vector3.new(-w.FieldWidth / 2 - w.FieldEdgeWidth - s.SignSize.X / 2, w.ZoneSignHeight, z0),
 			Color = palette.Sign,
 			CanCollide = false,
 			Parent = folder,
@@ -158,12 +164,12 @@ local function buildLane(plotIndex: number, parent: Instance)
 		textLabel(string.upper(zone.DisplayName), palette.SignText).Parent = gui
 	end
 
-	-- Lead-in strip between the platform and the first zone.
-	if w.LaneStartGap > 0 then
+	-- Lead-in strip between the platform and the first band.
+	if w.FieldStartGap > 0 then
 		part({
 			Name = "LeadIn",
-			Size = Vector3.new(w.LaneWidth, s.StripThickness, w.LaneStartGap),
-			Position = origin + Vector3.new(0, -s.StripThickness / 2, w.LaneStartGap / 2),
+			Size = Vector3.new(w.FieldWidth, s.StripThickness, w.FieldStartGap),
+			Position = origin + Vector3.new(0, -s.StripThickness / 2, w.FieldStartGap / 2),
 			Color = Config.Zones[1].Palette.TileA,
 			Parent = parent,
 		})
@@ -228,14 +234,14 @@ local function buildPlot(plotIndex: number, parent: Instance): PlotParts
 
 	local penFloor = buildPen(origin, model)
 
-	-- Where characters appear: above the platform, facing down the lane (+Z).
+	-- Where characters appear: above the platform, facing the field (+Z).
 	local spawnTop = platform.Position + Vector3.new(0, platform.Size.Y / 2 + s.SpawnHeightAbovePlatform, 0)
 	local spawnCFrame = CFrame.lookAt(spawnTop, spawnTop + Vector3.zAxis)
 
-	local lane = Instance.new("Folder")
-	lane.Name = "Lane"
-	lane.Parent = model
-	buildLane(plotIndex, lane)
+	local field = Instance.new("Folder")
+	field.Name = "Field"
+	field.Parent = model
+	buildField(plotIndex, field)
 
 	-- Owner name floating over the pen.
 	local anchor = part({

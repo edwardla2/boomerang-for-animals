@@ -20,7 +20,7 @@ export type ZoneDef = {
 
 export type RarityDef = {
 	SpawnWeight: number,
-	Speed: number, -- studs per second along the lane
+	Speed: number, -- sideways walk speed, studs per second
 	GlowColor: Color3?, -- nil = no glow
 	Particles: boolean,
 }
@@ -35,19 +35,17 @@ export type AnimalDef = {
 	Size: Vector3, -- placeholder body size; footprint radius is derived from X/Z
 }
 
--- Deterministic walk of one animal down a lane. Built from a seed so the
--- server and every client compute identical positions from the same inputs.
+-- Deterministic sideways walk of one animal across its field band. Built from
+-- a seed so the server and every client compute identical positions.
 export type AnimalPath = {
-	Origin: Vector3, -- lane origin (front edge of the throwing platform, ground level)
-	StartZ: number, -- lane-local Z where the animal appears
-	EndZ: number, -- lane-local Z where it despawns
-	BaseX: number,
-	Amp1: number,
-	Freq1: number,
-	Phase1: number,
-	Amp2: number,
-	Freq2: number,
-	Phase2: number,
+	Origin: Vector3, -- plot origin (front edge of the throwing platform, ground level)
+	RowZ: number, -- plot-local Z of the walking row
+	Dir: number, -- +1 = starts at the left edge (-X) walking +X; -1 = the reverse
+	HalfWidth: number, -- turning points at plot-local X = +-HalfWidth
+	Crossings: number,
+	WobbleAmp: number,
+	WobbleFreq: number,
+	WobblePhase: number,
 	Speed: number,
 	SpawnTime: number, -- server time (workspace:GetServerTimeNow())
 	Duration: number,
