@@ -176,6 +176,7 @@ Config.AnimalStyle = {
 	LabelSize = UDim2.fromOffset(140, 32),
 	LabelHeight = 1.5, -- studs above the body top
 	LabelMaxDistance = 140,
+	LabelMinRarity = "Rare", -- name labels only at this rarity and above
 	HopHeight = 0.35,
 	HopsPerStud = 0.35, -- hop rate scales with walking speed
 	LegendarySparkleRate = 12,
@@ -189,41 +190,82 @@ Config.Throw = {
 	CooldownToleranceSeconds = 0.05, -- jitter allowance between consecutive throw times
 	MaxRewindSeconds = 0.25, -- lag compensation: oldest throw time the server accepts
 	LaunchHeight = 5, -- boomerang flight height above lane ground (about hand height on the platform)
-	MinAimDistance = 10, -- lane-local Z
-	AimEdgeMargin = 2, -- clamp aim this far inside the lane edges
-	OutboundTimeMin = 0.35, -- flight time at MinAimDistance
-	OutboundTimeMax = 0.85, -- flight time at the maximum aim distance
-	OutboundEasePower = 1.8, -- >1 = fast release, slowing toward the far point
+	OutboundTimeMin = 0.45, -- flight time to a target at Aim.MinDistance
+	OutboundTimeMax = 1.2, -- flight time to a target at Aim.MaxDistance
+	OutboundEasePower = 1.6, -- >1 = fast release, slowing as it reaches the target
 	ReturnTimeMultiplier = 1.0, -- empty return vs. outbound time for the same distance
 	CarryReturnTimeMultiplier = 1.15, -- carrying an animal comes back a little heavier
 	CurveWidthRatio = 0.22, -- sideways bulge as a fraction of flight distance
 	CurveWidthMin = 3,
 	CurveWidthMax = 16,
 	ArcHeight = 2.5, -- extra height at the middle of each leg
-	HitRadius = 3, -- added to the animal's footprint radius
-	HitSampleStep = 1 / 60, -- seconds between server hit-test samples
 	MaxInFlightPerPlayer = 3,
+}
+
+---------------------------------------------------------------------------
+-- Aim + charge (client input; distances/hit radius also validated on the server)
+---------------------------------------------------------------------------
+Config.Aim = {
+	MinDistance = 12, -- target distance from the launch point at zero charge
+	MaxDistance = 120, -- at full charge (must stay inside the active zones)
+	ChargeSeconds = 1.0, -- min -> max, then holds at max
+	MaxAngleDegrees = 75, -- aim direction limit either side of straight down the lane
+	EdgeMargin = 2, -- target stays this far inside the lane edges
+	ValidationTolerance = 0.5, -- server slack on distance/lane checks (float noise)
+	HitRadius = 5, -- an animal whose centre is this close to the target when the boomerang arrives is caught
+	-- Target circle
+	CircleThickness = 0.15,
+	CircleColor = Color3.fromRGB(255, 255, 255),
+	CircleFullColor = Color3.fromRGB(255, 215, 60), -- at full charge
+	CircleTransparency = 0.45,
+	-- Dotted path preview (first part of the outbound curve)
+	PreviewFraction = 0.45, -- portion of the outbound path shown
+	PreviewDotCount = 9,
+	PreviewDotSize = 0.6,
+	PreviewDotColor = Color3.fromRGB(255, 255, 255),
+	PreviewDotTransparency = 0.25,
+	-- Charge meter above the character
+	MeterSize = UDim2.fromOffset(90, 12),
+	MeterOffset = Vector3.new(0, 4.2, 0), -- studs above the HumanoidRootPart
+	MeterBackColor = Color3.fromRGB(30, 30, 30),
+	MeterFillColor = Color3.fromRGB(255, 255, 255),
+	MeterFullColor = Color3.fromRGB(255, 215, 60),
+	MeterCooldownColor = Color3.fromRGB(120, 120, 120),
 }
 
 ---------------------------------------------------------------------------
 -- Feel (client presentation; freeze-frame is also part of the shared timeline)
 ---------------------------------------------------------------------------
 Config.Feel = {
-	SpinRevolutionsPerSecond = 5,
+	SpinRevolutionsPerSecond = 7,
 	FreezeFrameSeconds = 0.07,
 	CameraKickMagnitude = 0.5, -- studs of camera shake on catch
 	CameraKickDuration = 0.18,
 	CatchPopScale = 1.35, -- animal scale punch when grabbed
 	CatchPopSeconds = 0.15,
-	CarryHangOffset = 0.6, -- gap between boomerang and the top of the carried animal
+	CarryHangOffset = 0.8, -- gap between boomerang and the top of the carried animal
 	CarryMinClearance = 0.3, -- carried animal never dips closer than this to the ground
 	CarryDangleDegrees = 14,
 	CarryDangleSpeed = 9, -- radians per second
-	TrailLifetime = 0.25,
 	HandBlendSeconds = 0.08, -- blend from hand to path at release
 	ToastSeconds = 1.6,
-	BoomerangSize = Vector3.new(2.4, 0.4, 0.8),
-	BoomerangColor = Color3.fromRGB(150, 100, 55),
+	-- Boomerang model (two arms in a V)
+	BoomerangArmSize = Vector3.new(7, 0.8, 2.2), -- ~3x the first version
+	BoomerangArmAngleDegrees = 35, -- each arm's angle from the centre line
+	BoomerangColor = Color3.fromRGB(235, 140, 50),
+	BoomerangTipColor = Color3.fromRGB(255, 235, 170),
+	BoomerangTipLength = 1.6, -- light band at each arm end
+	BoomerangTiltDegrees = 12, -- bank so the V reads from the camera
+	-- Trail
+	TrailLifetime = 0.3,
+	TrailWidth = 2.2,
+	TrailColor = Color3.fromRGB(255, 240, 200),
+	TrailStartTransparency = 0.3,
+	-- Arm swing (procedural, right shoulder)
+	WindupDegrees = 70, -- arm pulled back at full charge
+	SwingForwardDegrees = 110, -- peak of the follow-through
+	SwingSeconds = 0.25, -- release -> peak
+	SwingRecoverSeconds = 0.25, -- peak -> rest
 }
 
 ---------------------------------------------------------------------------

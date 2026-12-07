@@ -2,7 +2,7 @@
 -- Single place that owns every RemoteEvent. The server creates them in init();
 -- clients wait for them.
 --
--- ThrowRequest  client -> server  (clientThrowId: number, aimPoint: Vector3, throwTime: number)
+-- ThrowRequest  client -> server  (clientThrowId: number, target: Vector3, throwTime: number)
 --               throwTime is the client's workspace:GetServerTimeNow() at release.
 -- ThrowResult   server -> clients (Types.ThrowResult). Accepted throws go to everyone;
 --               rejections only to the thrower.

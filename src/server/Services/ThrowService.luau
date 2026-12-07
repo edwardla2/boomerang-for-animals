@@ -1,10 +1,13 @@
 --!strict
 -- Validates throws and decides catches. The client sends only intent
--- (aim point + its server-clock throw time); everything else is decided here.
+-- (target point + its server-clock throw time); everything else is decided here.
+--
+-- A boomerang catches only at its target, at the moment it arrives: the
+-- animal whose centre is nearest the target, within Aim.HitRadius. Nothing is
+-- caught on the way out or back.
 --
 -- Lag compensation: the throw starts at the client's throw time, clamped to
--- [now - MaxRewindSeconds, now], and hits are evaluated on the deterministic
--- animal and boomerang paths at that timeline.
+-- [now - MaxRewindSeconds, now]; the arrival time follows from that.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
@@ -66,41 +69,25 @@ local function reject(player: Player, clientThrowId: number, reason: string)
 	resultRemote:FireClient(player, result)
 end
 
--- Walk the outbound leg in time order; the first animal within reach wins
--- (nearest one if several overlap at the same sample).
-local function findCatch(plotIndex: number, flight: Types.Flight): (LaneService.AnimalRecord?, number)
-	local animals = LaneService.getAnimals(plotIndex)
-	if #animals == 0 then
-		return nil, 0
-	end
-	local step = Config.Throw.HitSampleStep
-	local e = 0
-	while true do
-		local b = BoomerangPath.outboundPointAt(flight, e)
-		local t = flight.StartTime + e
-		local best: LaneService.AnimalRecord? = nil
-		local bestDist = math.huge
-		for _, record in animals do
-			if AnimalPath.isActive(record.Path, t) then
-				local a = AnimalPath.positionAt(record.Path, t)
-				local d = Vector2.new(b.X - a.X, b.Z - a.Z).Magnitude
-				if d <= Config.Throw.HitRadius + record.Radius and d < bestDist then
-					best, bestDist = record, d
-				end
+-- The animal caught when the boomerang reaches its target, if any.
+local function findCatchAtTarget(plotIndex: number, flight: Types.Flight): LaneService.AnimalRecord?
+	local arrival = flight.StartTime + flight.OutboundTime
+	local best: LaneService.AnimalRecord? = nil
+	local bestDist = math.huge
+	for _, record in LaneService.getAnimals(plotIndex) do
+		if AnimalPath.isActive(record.Path, arrival) then
+			local a = AnimalPath.positionAt(record.Path, arrival)
+			local d = Vector2.new(flight.Target.X - a.X, flight.Target.Z - a.Z).Magnitude
+			if d <= Config.Aim.HitRadius and d < bestDist then
+				best, bestDist = record, d
 			end
 		end
-		if best then
-			return best, e
-		end
-		if e >= flight.OutboundTime then
-			return nil, 0
-		end
-		e = math.min(e + step, flight.OutboundTime)
 	end
+	return best
 end
 
-local function onThrowRequest(player: Player, clientThrowId: any, aimPoint: any, throwTime: any)
-	if not isFiniteNumber(clientThrowId) or not isFiniteVector(aimPoint) or not isFiniteNumber(throwTime) then
+local function onThrowRequest(player: Player, clientThrowId: any, targetPoint: any, throwTime: any)
+	if not isFiniteNumber(clientThrowId) or not isFiniteVector(targetPoint) or not isFiniteNumber(throwTime) then
 		return -- malformed: drop silently
 	end
 	local id = clientThrowId :: number
@@ -129,15 +116,21 @@ local function onThrowRequest(player: Player, clientThrowId: any, aimPoint: any,
 		return
 	end
 
-	local target = Layout.clampAim(plotIndex, aimPoint :: Vector3)
-	local flight = BoomerangPath.new(Layout.launchPoint(plotIndex), target, startTime)
-	local record, catchElapsed = findCatch(plotIndex, flight)
+	local launch = Layout.launchPoint(plotIndex)
+	-- Flight height is ours to decide; only the client's X/Z is used.
+	local target = Vector3.new((targetPoint :: Vector3).X, launch.Y, (targetPoint :: Vector3).Z)
+	if not Layout.isValidTarget(plotIndex, target) then
+		reject(player, id, "BadTarget")
+		return
+	end
+	local flight = BoomerangPath.new(launch, target, startTime)
+	local record = findCatchAtTarget(plotIndex, flight)
 
 	local catchInfo: Types.CatchInfo? = nil
 	if record then
-		LaneService.claim(record, startTime + catchElapsed)
-		flight = BoomerangPath.withCatch(flight, catchElapsed)
-		catchInfo = { AnimalId = record.Id, Kind = record.Def.Id, Elapsed = catchElapsed }
+		LaneService.claim(record, startTime + flight.OutboundTime)
+		flight = BoomerangPath.withCatch(flight, flight.OutboundTime)
+		catchInfo = { AnimalId = record.Id, Kind = record.Def.Id, Elapsed = flight.OutboundTime }
 	end
 
 	local endTime = BoomerangPath.endTime(flight)

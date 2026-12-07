@@ -5,7 +5,6 @@
 -- The server uses outboundPointAt() for hit tests; clients render positionAt().
 
 local Config = require(script.Parent.Config)
-local Layout = require(script.Parent.Layout)
 local Types = require(script.Parent.Types)
 
 type Flight = Types.Flight
@@ -44,8 +43,8 @@ end
 -- Seconds for one leg of `distance` studs.
 function BoomerangPath.legTime(distance: number): number
 	local t = Config.Throw
-	local span = Layout.maxAimDistance() - t.MinAimDistance
-	local k = if span > 0 then math.clamp((distance - t.MinAimDistance) / span, 0, 1) else 1
+	local span = Config.Aim.MaxDistance - Config.Aim.MinDistance
+	local k = if span > 0 then math.clamp((distance - Config.Aim.MinDistance) / span, 0, 1) else 1
 	return t.OutboundTimeMin + (t.OutboundTimeMax - t.OutboundTimeMin) * k
 end
 
@@ -71,6 +70,12 @@ end
 function BoomerangPath.outboundPointAt(flight: Flight, elapsed: number): Vector3
 	local x = math.clamp(elapsed / flight.OutboundTime, 0, 1)
 	return arc(flight.Origin, flight.Target, flight.OutboundWidth, easeOut(x))
+end
+
+-- Outbound position at path fraction `alpha` (0 = launch, 1 = target), ignoring
+-- timing. Used for the dotted aim preview.
+function BoomerangPath.outboundPointAtAlpha(flight: Flight, alpha: number): Vector3
+	return arc(flight.Origin, flight.Target, flight.OutboundWidth, math.clamp(alpha, 0, 1))
 end
 
 -- Same flight, but it grabs something `catchElapsed` seconds after release.

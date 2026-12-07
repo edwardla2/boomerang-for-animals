@@ -23,24 +23,38 @@ function Layout.zoneEnd(zoneIndex: number): number
 	return Layout.zoneStart(zoneIndex) + Config.World.ZoneLength
 end
 
--- Lane-local Z of the farthest point a throw may target right now.
-function Layout.maxAimDistance(): number
-	return Layout.zoneEnd(Config.World.ActiveZoneCount)
-end
-
 -- Where the boomerang leaves from and returns to.
 function Layout.launchPoint(plotIndex: number): Vector3
 	return Layout.plotOrigin(plotIndex) + Vector3.new(0, Config.Throw.LaunchHeight, 0)
 end
 
--- Clamp a world-space aim point into plot `plotIndex`'s lane at flight height.
--- Callers must reject non-finite input first.
-function Layout.clampAim(plotIndex: number, aimWorld: Vector3): Vector3
-	local origin = Layout.plotOrigin(plotIndex)
-	local half = Config.World.LaneWidth / 2 - Config.Throw.AimEdgeMargin
-	local localX = math.clamp(aimWorld.X - origin.X, -half, half)
-	local localZ = math.clamp(aimWorld.Z - origin.Z, Config.Throw.MinAimDistance, Layout.maxAimDistance())
-	return Vector3.new(origin.X + localX, origin.Y + Config.Throw.LaunchHeight, origin.Z + localZ)
+-- Throw target for an aim: direction from the launch point toward
+-- `pointerGround` (limited to Aim.MaxAngleDegrees either side of the lane),
+-- `distance` studs out, then kept inside the lane edges. At flight height.
+function Layout.aimTarget(plotIndex: number, pointerGround: Vector3, distance: number): Vector3
+	local aim = Config.Aim
+	local launch = Layout.launchPoint(plotIndex)
+	local dx, dz = pointerGround.X - launch.X, pointerGround.Z - launch.Z
+	local maxAngle = math.rad(aim.MaxAngleDegrees)
+	local angle = if dx == 0 and dz == 0 then 0 else math.clamp(math.atan2(dx, dz), -maxAngle, maxAngle)
+	local d = math.clamp(distance, aim.MinDistance, aim.MaxDistance)
+	local half = Config.World.LaneWidth / 2 - aim.EdgeMargin
+	local x = math.clamp(math.sin(angle) * d, -half, half)
+	local z = math.cos(angle) * d
+	return Vector3.new(launch.X + x, launch.Y, launch.Z + z)
+end
+
+-- Server check for a client-chosen target (call with finite input only).
+function Layout.isValidTarget(plotIndex: number, target: Vector3): boolean
+	local aim = Config.Aim
+	local tol = aim.ValidationTolerance
+	local launch = Layout.launchPoint(plotIndex)
+	local dx, dz = target.X - launch.X, target.Z - launch.Z
+	local distance = math.sqrt(dx * dx + dz * dz)
+	return dz > 0
+		and distance <= aim.MaxDistance + tol
+		and distance >= aim.MinDistance - tol
+		and math.abs(dx) <= Config.World.LaneWidth / 2 - aim.EdgeMargin + tol
 end
 
 -- Which plot's lane contains this world X, or nil.

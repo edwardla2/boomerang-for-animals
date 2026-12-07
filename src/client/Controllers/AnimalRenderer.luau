@@ -74,6 +74,11 @@ function AnimalRenderer.buildModel(def: Types.AnimalDef): Model
 		sparkles.Parent = body
 	end
 
+	if not AnimalRenderer.hasLabel(def) then
+		model.PrimaryPart = body
+		return model
+	end
+
 	local billboard = Instance.new("BillboardGui")
 	billboard.Size = style.LabelSize
 	billboard.StudsOffsetWorldSpace = Vector3.new(0, def.Size.Y / 2 + style.LabelHeight, 0)
@@ -91,6 +96,15 @@ function AnimalRenderer.buildModel(def: Types.AnimalDef): Model
 
 	model.PrimaryPart = body
 	return model
+end
+
+local function rarityRank(rarity: string): number
+	return table.find(Config.RarityOrder, rarity :: any) or 0
+end
+
+-- Name labels only from AnimalStyle.LabelMinRarity up; lower rarities rely on the glow.
+function AnimalRenderer.hasLabel(def: Types.AnimalDef): boolean
+	return rarityRank(def.Rarity) >= rarityRank(Config.AnimalStyle.LabelMinRarity)
 end
 
 local function hopOffset(path: Types.AnimalPath, time: number): number

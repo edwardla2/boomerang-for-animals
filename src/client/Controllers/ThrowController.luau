@@ -1,14 +1,12 @@
 --!strict
--- Throw input and boomerang visuals.
--- Click (mouse) or tap (touch) a spot in your lane: the boomerang leaves
--- immediately along the shared path (prediction), the server's ThrowResult
--- then decides whether and when it grabs an animal. Other players' accepted
--- throws are drawn from the same result data.
+-- Boomerang flights. throw(target) predicts the local player's flight at once
+-- and asks the server; the server's ThrowResult then decides whether it comes
+-- back carrying an animal. Other players' accepted throws are drawn from the
+-- same result data. Input lives in AimController.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -18,11 +16,13 @@ local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local BoomerangPath = require(ReplicatedStorage.Shared.BoomerangPath)
 local AnimalCatalog = require(ReplicatedStorage.Shared.AnimalCatalog)
 local AnimalRenderer = require(script.Parent.AnimalRenderer)
+local ArmSwing = require(script.Parent.ArmSwing)
 
 type Throw = {
 	Flight: Types.Flight,
 	Thrower: Player?,
 	Model: Model,
+	TrailCarrier: BasePart,
 	Catch: Types.CatchInfo?,
 	Carried: Model?,
 	CarriedDef: Types.AnimalDef?,
@@ -43,30 +43,67 @@ local function serverNow(): number
 	return Workspace:GetServerTimeNow()
 end
 
+local function visualPart(name: string, size: Vector3, color: Color3): Part
+	local p = Instance.new("Part")
+	p.Name = name
+	p.Size = size
+	p.Color = color
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.Material = Enum.Material.SmoothPlastic
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	return p
+end
+
+-- Two arms in a V with light tips, pivot at the elbow-centre.
 local function buildBoomerang(): Model
 	local feel = Config.Feel
 	local model = Instance.new("Model")
 	model.Name = "Boomerang"
-	local root: Part? = nil
+	local size = feel.BoomerangArmSize
+	local tipSize = Vector3.new(feel.BoomerangTipLength, size.Y * 1.02, size.Z * 1.02)
+	local first: Part? = nil
 	for _, sign in { -1, 1 } do
-		local arm = Instance.new("Part")
-		arm.Name = "Arm"
-		arm.Size = feel.BoomerangSize
-		arm.Color = feel.BoomerangColor
+		local armFrame = CFrame.Angles(0, sign * math.rad(feel.BoomerangArmAngleDegrees), 0)
+			* CFrame.new(sign * size.X / 2, 0, 0)
+		local arm = visualPart("Arm", size, feel.BoomerangColor)
 		arm.Material = Enum.Material.Wood
-		arm.Anchored = true
-		arm.CanCollide = false
-		arm.CanQuery = false
-		arm.CanTouch = false
-		arm.CastShadow = true
-		-- Two arms meeting at the elbow in a V, centred on the model pivot.
-		arm.CFrame = CFrame.Angles(0, sign * math.rad(35), 0) * CFrame.new(sign * feel.BoomerangSize.X / 2, 0, 0)
+		arm.CFrame = armFrame
 		arm.Parent = model
-		root = root or arm
+		local tip = visualPart("Tip", tipSize, feel.BoomerangTipColor)
+		tip.CFrame = armFrame * CFrame.new(sign * (size.X - feel.BoomerangTipLength) / 2, 0, 0)
+		tip.Parent = model
+		first = first or arm
 	end
-	model.PrimaryPart = root
+	model.PrimaryPart = first
 	model.WorldPivot = CFrame.identity
 	return model
+end
+
+-- Non-spinning invisible part carrying the trail, so the ribbon stays flat.
+local function buildTrailCarrier(): BasePart
+	local feel = Config.Feel
+	local carrier = visualPart("TrailCarrier", Vector3.one * 0.2, Color3.new(1, 1, 1))
+	carrier.Transparency = 1
+	local a0 = Instance.new("Attachment")
+	a0.Position = Vector3.new(0, feel.TrailWidth / 2, 0)
+	a0.Parent = carrier
+	local a1 = Instance.new("Attachment")
+	a1.Position = Vector3.new(0, -feel.TrailWidth / 2, 0)
+	a1.Parent = carrier
+	local trail = Instance.new("Trail")
+	trail.Attachment0 = a0
+	trail.Attachment1 = a1
+	trail.Lifetime = feel.TrailLifetime
+	trail.Color = ColorSequence.new(feel.TrailColor)
+	trail.Transparency = NumberSequence.new(feel.TrailStartTransparency, 1)
+	trail.LightEmission = 0.6
+	trail.FaceCamera = true
+	trail.Parent = carrier
+	return carrier
 end
 
 local function handPosition(player: Player?): Vector3?
@@ -84,21 +121,26 @@ end
 local function startThrow(flight: Types.Flight, thrower: Player?, catch: Types.CatchInfo?): Throw
 	local model = buildBoomerang()
 	model.Parent = container
+	local carrier = buildTrailCarrier()
+	carrier.Parent = container
 	local throw: Throw = {
 		Flight = flight,
 		Thrower = thrower,
 		Model = model,
+		TrailCarrier = carrier,
 		Catch = catch,
 		Carried = nil,
 		CarriedDef = nil,
 		CarriedRotation = CFrame.identity,
 	}
 	table.insert(throws, throw)
+	ArmSwing.play(thrower and thrower.Character)
 	return throw
 end
 
 local function destroyThrow(throw: Throw)
 	throw.Model:Destroy()
+	throw.TrailCarrier:Destroy()
 	if throw.Carried then
 		throw.Carried:Destroy()
 	end
@@ -116,24 +158,6 @@ local function flightFromResult(result: Types.ThrowResult): Types.Flight
 	return flight
 end
 
--- Point on the lane ground plane under a screen position.
--- `inViewport` = position already includes the top-bar inset (GetMouseLocation);
--- otherwise it is GUI-inset space (touch positions).
-local function aimFromScreen(position: Vector2, inViewport: boolean): Vector3?
-	local camera = Workspace.CurrentCamera
-	if not camera then
-		return nil
-	end
-	local ray = if inViewport
-		then camera:ViewportPointToRay(position.X, position.Y)
-		else camera:ScreenPointToRay(position.X, position.Y)
-	if ray.Direction.Y >= -1e-3 then
-		return nil
-	end
-	local t = (Config.World.GroundY - ray.Origin.Y) / ray.Direction.Y
-	return ray.Origin + ray.Direction * t
-end
-
 local function ownInFlightCount(): number
 	local n = 0
 	for _, throw in throws do
@@ -144,30 +168,28 @@ local function ownInFlightCount(): number
 	return n
 end
 
-function ThrowController.tryThrow(screenPosition: Vector2, inViewport: boolean)
-	local plotIndex = localPlayer:GetAttribute("PlotIndex")
-	if typeof(plotIndex) ~= "number" then
-		return
+-- Seconds until the local player may throw again (0 = ready).
+function ThrowController.cooldownRemaining(): number
+	local cooldown = math.max(0, lastLocalThrowTime + Config.Throw.CooldownSeconds - serverNow())
+	if ownInFlightCount() >= Config.Throw.MaxInFlightPerPlayer then
+		return math.max(cooldown, 1e-3)
 	end
-	local aim = aimFromScreen(screenPosition, inViewport)
-	if not aim then
-		return
+	return cooldown
+end
+
+-- Throw at `target` (from Layout.aimTarget). Returns false if not allowed yet.
+function ThrowController.throw(target: Vector3): boolean
+	local plotIndex = localPlayer:GetAttribute("PlotIndex")
+	if typeof(plotIndex) ~= "number" or ThrowController.cooldownRemaining() > 0 then
+		return false
 	end
 	local now = serverNow()
-	if now - lastLocalThrowTime < Config.Throw.CooldownSeconds then
-		return
-	end
-	if ownInFlightCount() >= Config.Throw.MaxInFlightPerPlayer then
-		return
-	end
 	lastLocalThrowTime = now
 	nextClientThrowId += 1
-
-	-- Predict: same clamp and path the server will use.
-	local target = Layout.clampAim(plotIndex, aim)
 	local flight = BoomerangPath.new(Layout.launchPoint(plotIndex), target, now)
 	pending[nextClientThrowId] = startThrow(flight, localPlayer, nil)
-	requestRemote:FireServer(nextClientThrowId, aim, now)
+	requestRemote:FireServer(nextClientThrowId, target, now)
+	return true
 end
 
 local function onResult(result: Types.ThrowResult)
@@ -231,7 +253,10 @@ local function render()
 			pos = hand:Lerp(pos, math.clamp(elapsed / feel.HandBlendSeconds, 0, 1))
 		end
 		local spin = elapsed * feel.SpinRevolutionsPerSecond * 2 * math.pi
-		throw.Model:PivotTo(CFrame.new(pos) * CFrame.Angles(0, spin, 0))
+		throw.Model:PivotTo(
+			CFrame.new(pos) * CFrame.Angles(math.rad(feel.BoomerangTiltDegrees), 0, 0) * CFrame.Angles(0, spin, 0)
+		)
+		throw.TrailCarrier.CFrame = CFrame.new(pos)
 
 		local catch = throw.Catch
 		if catch and not throw.Carried and elapsed >= flight.TurnTime then
@@ -240,7 +265,7 @@ local function render()
 		local carried, def = throw.Carried, throw.CarriedDef
 		if carried and def then
 			local minY = Config.World.GroundY + def.Size.Y / 2 + feel.CarryMinClearance
-			local y = math.max(pos.Y - feel.CarryHangOffset - def.Size.Y / 2, minY)
+			local y = math.max(pos.Y - feel.BoomerangArmSize.Y / 2 - feel.CarryHangOffset - def.Size.Y / 2, minY)
 			carried:PivotTo(CFrame.new(pos.X, y, pos.Z) * throw.CarriedRotation)
 		end
 	end
@@ -254,22 +279,6 @@ function ThrowController.start()
 
 	requestRemote = Remotes.event("ThrowRequest")
 	Remotes.event("ThrowResult").OnClientEvent:Connect(onResult)
-
-	UserInputService.InputBegan:Connect(function(input, gameProcessed)
-		if gameProcessed then
-			return
-		end
-		if input.UserInputType == Enum.UserInputType.MouseButton1 then
-			ThrowController.tryThrow(UserInputService:GetMouseLocation(), true)
-		end
-	end)
-	-- Taps only (not camera drags), and not on UI.
-	UserInputService.TouchTapInWorld:Connect(function(position, processedByUI)
-		if not processedByUI then
-			ThrowController.tryThrow(position, false)
-		end
-	end)
-
 	RunService.RenderStepped:Connect(render)
 end
 
