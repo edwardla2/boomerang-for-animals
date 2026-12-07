@@ -51,6 +51,28 @@ export type AnimalPath = {
 	Duration: number,
 }
 
+-- How one boomerang tier looks (Config.BoomerangLooks). Effect names an
+-- extra visual layer added by BoomerangBuilder ("None" until elemental tiers).
+export type BoomerangEffect = "None" | "Fire" | "Ice" | "Lightning"
+
+export type BoomerangLook = {
+	BodyColor: Color3,
+	BodyMaterial: Enum.Material,
+	BodyReflectance: number,
+	EdgeColor: Color3, -- neon edges, core and glow light
+	TrailColor: Color3,
+	TrailBrightness: number,
+	LightRange: number, -- glow PointLight (0 = none)
+	LightBrightness: number,
+	Effect: BoomerangEffect,
+}
+
+export type BoomerangDef = {
+	Id: string,
+	DisplayName: string,
+	Look: BoomerangLook,
+}
+
 -- One boomerang flight: out along a curve, optional catch + freeze, then back.
 export type Flight = {
 	Origin: Vector3,

@@ -268,6 +268,40 @@ Config.Throw = {
 }
 
 ---------------------------------------------------------------------------
+-- Boomerangs (GDD §6). Shop prices / training / cooldowns arrive in M2; for
+-- now each tier carries its look. Every tier builds the same sleek shape
+-- (BoomerangShape) in its own look; elemental tiers add an Effect later.
+---------------------------------------------------------------------------
+Config.BoomerangShape = {
+	ArmLength = 1.5, -- studs from the elbow to each tip (span about 2.3 studs: arm's length)
+	ArmWidth = 0.55, -- blade width at the elbow, tapering to a sharp tip
+	Thickness = 0.12,
+	ArmAngleDegrees = 100, -- angle between the two arms
+	ElbowSize = 0.5, -- diameter of the elbow hub
+	CoreSize = 0.2, -- glowing neon core in the elbow
+	EdgeWidth = 0.12, -- neon strip along each blade's straight edge (tapers to the tip)
+	EdgeProud = 0.04, -- strip stands this much thicker than the blade so it reads from above and below
+}
+
+local STEEL_FANG_LOOK: Types.BoomerangLook = {
+	BodyColor = Color3.fromRGB(38, 40, 50),
+	BodyMaterial = Enum.Material.Metal,
+	BodyReflectance = 0.15,
+	EdgeColor = Color3.fromRGB(40, 230, 255),
+	TrailColor = Color3.fromRGB(120, 240, 255),
+	TrailBrightness = 3,
+	LightRange = 7,
+	LightBrightness = 2.5,
+	Effect = "None",
+}
+
+Config.Boomerangs = {
+	{ Id = "SteelFang", DisplayName = "Steel Fang", Look = STEEL_FANG_LOOK },
+} :: { Types.BoomerangDef }
+
+Config.StarterBoomerang = "SteelFang"
+
+---------------------------------------------------------------------------
 -- Aim + timing meter (client input; distances/hit radius also validated on the server)
 ---------------------------------------------------------------------------
 local AIM_FAR_MARGIN = 2 -- farthest target stays this far inside the last active band's far edge
@@ -362,14 +396,12 @@ Config.Feel = {
 	CarryDangleSpeed = 9, -- radians per second
 	HandBlendSeconds = 0.08, -- blend from hand to path at release
 	ToastSeconds = 1.6,
-	-- Boomerang model: VoxelArt.Boomerang built at this many studs per grid unit
-	BoomerangVoxelUnit = 1.5,
 	BoomerangTiltDegrees = 35, -- bank so the V reads from behind the thrower
-	-- Trail
-	TrailLifetime = 0.3,
-	TrailWidth = 2.2,
-	TrailColor = Color3.fromRGB(255, 240, 200),
-	TrailStartTransparency = 0.3,
+	-- Light trail (colour and brightness come from the boomerang's look)
+	TrailLifetime = 0.35,
+	TrailWidth = 0.9,
+	TrailStartTransparency = 0.05,
+	TrailLightEmission = 1,
 	-- Throw swing (code-driven, right shoulder; one-shot on release)
 	SwingBackDegrees = 60, -- quick pull back
 	SwingBackSeconds = 0.07,

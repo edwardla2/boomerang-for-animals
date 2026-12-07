@@ -15,8 +15,7 @@ local Layout = require(ReplicatedStorage.Shared.Layout)
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 local BoomerangPath = require(ReplicatedStorage.Shared.BoomerangPath)
 local AnimalCatalog = require(ReplicatedStorage.Shared.AnimalCatalog)
-local VoxelArt = require(ReplicatedStorage.Shared.VoxelArt)
-local VoxelBuilder = require(ReplicatedStorage.Shared.VoxelBuilder)
+local BoomerangBuilder = require(ReplicatedStorage.Shared.BoomerangBuilder)
 local AnimalRenderer = require(script.Parent.AnimalRenderer)
 local ThrowSwing = require(script.Parent.ThrowSwing)
 local CatchFX = require(script.Parent.CatchFX)
@@ -62,16 +61,18 @@ local function visualPart(name: string, size: Vector3, color: Color3): Part
 	return p
 end
 
--- Chunky voxel boomerang (VoxelArt.Boomerang), pivot at its centre.
-local boomerangUnit = Config.Feel.BoomerangVoxelUnit
-local boomerangHalfHeight = VoxelBuilder.extents(VoxelArt.Boomerang, boomerangUnit).Y / 2
-
-local function buildBoomerang(): Model
-	return VoxelBuilder.build(VoxelArt.Boomerang, boomerangUnit, "Boomerang")
+-- The thrower's boomerang look. Everyone has the starter until the shop (M2)
+-- sets an "EquippedBoomerang" attribute.
+local function lookFor(player: Player?): Types.BoomerangLook
+	local id = player and player:GetAttribute("EquippedBoomerang")
+	return BoomerangBuilder.lookFor(if typeof(id) == "string" then id else Config.StarterBoomerang)
 end
 
--- Non-spinning invisible part carrying the trail, so the ribbon stays flat.
-local function buildTrailCarrier(): BasePart
+-- How far the banked, spinning boomerang reaches below its centre.
+local boomerangHalfHeight = BoomerangBuilder.radius() * math.sin(math.rad(Config.Feel.BoomerangTiltDegrees))
+
+-- Non-spinning invisible part carrying the light trail, so the ribbon stays flat.
+local function buildTrailCarrier(look: Types.BoomerangLook): BasePart
 	local feel = Config.Feel
 	local carrier = visualPart("TrailCarrier", Vector3.one * 0.2, Color3.new(1, 1, 1))
 	carrier.Transparency = 1
@@ -85,9 +86,11 @@ local function buildTrailCarrier(): BasePart
 	trail.Attachment0 = a0
 	trail.Attachment1 = a1
 	trail.Lifetime = feel.TrailLifetime
-	trail.Color = ColorSequence.new(feel.TrailColor)
+	trail.Color = ColorSequence.new(look.TrailColor)
 	trail.Transparency = NumberSequence.new(feel.TrailStartTransparency, 1)
-	trail.LightEmission = 0.6
+	trail.WidthScale = NumberSequence.new(1, 0.2)
+	trail.LightEmission = feel.TrailLightEmission
+	trail.Brightness = look.TrailBrightness
 	trail.FaceCamera = true
 	trail.Parent = carrier
 	return carrier
@@ -106,9 +109,10 @@ local function handPosition(player: Player?): Vector3?
 end
 
 local function startThrow(flight: Types.Flight, thrower: Player?, catch: Types.CatchInfo?): Throw
-	local model = buildBoomerang()
+	local look = lookFor(thrower)
+	local model = BoomerangBuilder.build(look)
 	model.Parent = container
-	local carrier = buildTrailCarrier()
+	local carrier = buildTrailCarrier(look)
 	carrier.Parent = container
 	local throw: Throw = {
 		Flight = flight,

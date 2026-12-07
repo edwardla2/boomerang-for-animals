@@ -103,14 +103,14 @@ Luck multipliers (VIP, boosts, Lucky Throw) scale these chances. Show a quick 3-
 
 | Boomerang | Price | Training gain | Throw cooldown | Special |
 |-----------|-------|---------------|----------------|---------|
-| Stick | starter | x1 | 1.2s | — |
+| Steel Fang | starter | x1 | 1.2s | — |
 | Wooden | $500 | x2 | 1.1s | — |
 | Bone | $5K | x4 | 1.0s | — |
 | Steel | $50K | x8 | 0.9s | — |
 | Golden | $500K | x16 | 0.8s | +10% luck |
 | Crystal | $5M | x32 | 0.7s | 10% chance to catch 2 animals |
 
-**Look:** every boomerang is small (about arm's length) and sleek: a sharp, thin shape, not a toy. Each tier defines its own look in Config (body colour/material, glowing edge colour, trail colour, optional effect). The starter is a dark metal body with glowing neon edges and a bright light trail while it spins. Later tiers get elemental looks (fire, ice, lightning) through the same per-tier look definition.
+**Look:** every boomerang is small (about arm's length) and sleek: a sharp, thin shape, not a toy. Each tier defines its own look in Config (body colour/material, glowing edge colour, trail colour, optional effect). The starter, **Steel Fang**, is a dark metal body with glowing neon edges and a bright light trail while it spins. Later tiers get elemental looks (fire, ice, lightning) through the same per-tier look definition.
 
 ## 7. Range training
 

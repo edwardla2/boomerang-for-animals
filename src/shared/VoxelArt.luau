@@ -205,26 +205,6 @@ VoxelArt.Animals.GoldenDeer = layout(
 	end
 )
 
--- Chunky spinning boomerang: two stepped arms in a V, striped, bright tips.
-VoxelArt.Boomerang = (function(): Layout
-	local blocks: { Block } = {}
-	local steps = 4
-	for _, side in { -1, 1 } do
-		for k = 0, steps do
-			local color = if k == steps then "tip" elseif k % 2 == 0 then "main" else "stripe"
-			table.insert(blocks, b(side * k * 1.1 - 0.6, 0, k * 0.9, 1.2, 0.8, 1.2, color))
-		end
-	end
-	return {
-		Colors = {
-			main = rgb(255, 90, 40),
-			stripe = rgb(255, 210, 40),
-			tip = rgb(60, 200, 255),
-		},
-		Blocks = blocks,
-	}
-end)()
-
 -- Axis-aligned bounds of a layout in grid units.
 function VoxelArt.bounds(l: Layout): (Vector3, Vector3)
 	local lo = Vector3.one * math.huge
