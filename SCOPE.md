@@ -1,0 +1,136 @@
+# Scope: locked decisions (Dec 7)
+
+These decisions are **locked**. GDD.md holds the details and the numbers; where the two disagree, this file wins until GDD.md is updated to match. Don't redesign any of this without the user's OK.
+
+**Reference game:** Snipe For Animals. When something isn't specified, do what Snipe does.
+**Where we deliberately differ:** a boomerang instead of a gun, a **bouncing timing meter** for distance, an **over-the-shoulder anime-style throw**, and animals that **cross sideways** through horizontal zone bands.
+
+---
+
+## Process rule (to stop redesign loops)
+
+1. **Before building any system the player can see**, write a 5–10 line "look & feel" note: what it looks like, what Snipe does, where we differ, and which Config values control it. **Wait for the user's OK.**
+2. **After each milestone**, the user playtests and records a clip before the next milestone starts.
+3. Feel, numbers and prices live in Config. Tune them after playtests; don't redesign.
+
+---
+
+## Launch content
+
+- **3 zones** (Meadow, Forest, Savanna) and **21 animals**, 7 per zone.
+- **Cash is the only currency.** Robux covers premium items.
+- **First update, about a week after launch:** a Winter/Snow zone with festive animals.
+
+## Systems
+
+### 1. Throw mode *(M1, round 2 in progress)*
+Throwing spot → THROW prompt → swoop cinematic → over-the-shoulder, locked in place → hold to aim, release on the bouncing meter → anime throw → LEAVE button. See GDD §1a–1c.
+
+### 2. Catch reveal *(Snipe-style, full)*
+After every catch:
+1. **Dice luck roll:** 3–4 dice spin and land on multipliers that combine into "Luck xN" (the dice animation is what sells it).
+2. **Mutation roll** (Normal / Gold / Diamond / Rainbow) and **size roll**, both boosted by Luck xN.
+3. **Reveal card:** the animal spinning, its name, rarity colour, odds ("1 in 80"), mutation, size ("LARGE!") and $/s. Then "click to continue".
+
+The whole sequence takes about 2s and becomes skippable by tap after 0.5s. Bigger rarities get a bigger fanfare.
+
+### 3. Size variants
+| Size | Chance | Income | Scale |
+|---|---|---|---|
+| Normal | 80% | x1 | 1.0 |
+| Large | 15% | x1.5 | 1.3 |
+| Huge | 4.5% | x3 | 1.7 |
+| Giant | 0.5% | x10 | 2.3 |
+
+### 4. Pen: pedestals
+- Animals stand on **pedestals in a grid** on the plot, each with a floating `$/s` label.
+- Start with 6 pedestals and buy more.
+- Buttons: **Equip Best** and **Sell**. Clicking a pedestal shows the animal's details.
+- Extra caught animals go to the backpack.
+
+### 5. Range via targets
+- A **target stand** sits beside the throwing spot. In throw mode you can aim at the targets.
+- Each hit adds Range = `target tier × boomerang multiplier`. Better targets are bought in the shop.
+- Range gates the zone bands. The gate sign shows progress, e.g. `FOREST 640 / 1,000`. The meter's max reach equals your Range.
+
+### 6. Lucky Throw meter
+- **Every 15 throws**, the next throw is a Lucky Throw with x5 luck.
+- The counter sits top-right, like Snipe's "Lucky Snipe".
+- A developer product fills it instantly.
+
+### 7. Index (collection book)
+- Index button on the left.
+- A grid per zone shows every animal (silhouette until caught) and which mutations you've found.
+- **Completing a zone's set** gives a permanent +10% cash bonus.
+
+### 8. Daily quests
+- 3 per day from a pool: catch N animals, catch a Rare+, hit targets N times, earn $X.
+- Rewards: cash scaled to your income, plus a Lucky Throw charge.
+- They reset at 00:00 UTC.
+
+### 9. Shop
+Tabs:
+- **Boomerangs:** Steel Fang is the starter. Each tier has its own look; later tiers are elemental (fire / ice / lightning).
+- **Targets**
+- **Pen slots**
+- **Passes**
+- **Boosts**
+
+Codes go at the bottom of the shop.
+
+### 10. HUD (Snipe-style layout)
+- **Left:** big Shop, Index and Quests buttons.
+- **Bottom-left:** cash, $/s and Range.
+- **Top-right:** Lucky Throw counter.
+- **In throw mode:** the zone gate progress bar.
+
+Chunky outlined buttons and the LuckiestGuy / FredokaOne fonts throughout.
+
+### 11. Onboarding (arrow + 3 steps, no text walls)
+1. Arrow to the throwing spot.
+2. "Hold… release on the meter!" hint.
+3. Arrow to the pen after the first catch.
+4. Arrow to the shop when the first upgrade becomes affordable.
+
+Completion flags are saved so returning players never see it again.
+
+### 12. Social
+- **Leaderboard** board in the hub: top $/s and most Legendaries.
+- **Plots are visitable:** walk over and read other players' pedestals.
+- No server-wide catch announcements at launch.
+
+### 13. Monetization (balanced)
+- **Passes:** 2x Money, Auto Throw, +10 Pen Slots, VIP.
+- **Products:** Lucky Throw, 2x Luck (15 min), 2x Range training (15 min).
+- **Starter pack:** one offer after the first session.
+- **Free hooks:** codes, and a like + join-group chest.
+- **No paywalled animals.** Free players can complete everything.
+
+### 14. Audio
+- Upbeat music from the free Roblox library.
+- **Juicy sound effects:** throw whoosh, spin hum, catch impact, dice ticks, a reveal fanfare scaled by rarity, cash tick, button click and purchase. Audio is a big part of the anime feel.
+
+### 15. Saving
+- ProfileStore.
+- **Offline earnings:** 50%, capped at 8 hours, with a "Welcome back" popup.
+
+### 16. Art
+- Voxel/Lego world with small studs and a palette per zone.
+- Voxel animals built in code, with a rarity glow.
+- Tags on Rare+ only; they stack and fade.
+- The boomerang is the one sleek, non-voxel object.
+
+---
+
+## Milestones (revised)
+
+| # | Name | Contents |
+|---|------|----------|
+| M1 | Feel | Throw mode, timing meter, anime throw, field with sideways animals, voxel art *(round 2 in progress)* |
+| M2 | Catch & collect | Catch reveal (dice, mutation, size), backpack, pedestals, $/s, cash, saving, offline earnings |
+| M3 | Progression | Targets + Range, zone gates, all 3 zones + 21 animals, shop (boomerangs, targets, slots) |
+| M4 | Retention | Index, Lucky Throw meter, daily quests, onboarding, leaderboard, audio, HUD polish |
+| M5 | Money & launch | Passes, products, starter pack, codes, chest, thumbnails/icon, publish |
+| U1 | Winter update | Snow zone + festive animals, about 1 week after launch |
+
+**Target dates:** M2 Dec 8–9 · M3 Dec 10–11 · M4 Dec 12–13 · M5 Dec 14–15 · **Launch ~Dec 16** · Winter update ~Dec 23. That timing catches winter break, when kids play the most.
