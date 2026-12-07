@@ -69,7 +69,7 @@ local function outline(parent: Instance, thickness: number, mode: Enum.ApplyStro
 	stroke.Parent = parent
 end
 
--- Big chunky vertical bar on the left of the screen, with a label under it.
+-- Big chunky vertical bar in the upper-left of the screen, label on top.
 local function buildMeter(): MeterUi
 	local m = Config.Meter
 	local gui = Instance.new("ScreenGui")
@@ -80,8 +80,7 @@ local function buildMeter(): MeterUi
 
 	local holder = Instance.new("Frame")
 	holder.Name = "Holder"
-	holder.AnchorPoint = Vector2.new(0, 0.5)
-	holder.Position = UDim2.new(0, m.LeftOffset, 0.5, 0)
+	holder.Position = UDim2.new(0, m.LeftOffset, m.TopScale, m.LabelHeight + m.OutlineThickness + 4)
 	holder.Size = UDim2.new(0, m.Width, m.HeightScale, 0)
 	holder.BackgroundTransparency = 1
 	holder.Parent = gui
@@ -128,8 +127,8 @@ local function buildMeter(): MeterUi
 
 	local label = Instance.new("TextLabel")
 	label.Name = "Label"
-	label.AnchorPoint = Vector2.new(0.5, 0)
-	label.Position = UDim2.new(0.5, 0, 1, m.OutlineThickness + 4)
+	label.AnchorPoint = Vector2.new(0.5, 1)
+	label.Position = UDim2.new(0.5, 0, 0, -(m.OutlineThickness + 4))
 	label.Size = UDim2.new(2, 0, 0, m.LabelHeight)
 	label.BackgroundTransparency = 1
 	label.Text = m.LabelText

@@ -289,9 +289,11 @@ Config.UI = {
 -- Timing meter: big vertical bar on the left of the screen.
 Config.Meter = {
 	Width = 70, -- px
-	HeightScale = 0.5, -- fraction of screen height
-	MinHeight = 200, -- px clamp so it stays readable on small phones
-	MaxHeight = 420,
+	-- Sits in the upper-left so it stays clear of the mobile thumbstick (bottom-left).
+	TopScale = 0.1, -- label top, as a fraction of screen height
+	HeightScale = 0.46, -- bar height as a fraction of screen height
+	MinHeight = 140, -- px clamp so it stays readable on small phones
+	MaxHeight = 400,
 	LeftOffset = 28, -- px from the left edge
 	CornerRadius = 18,
 	OutlineThickness = 6,
@@ -305,7 +307,7 @@ Config.Meter = {
 	MarkerOverhang = 10, -- px the marker sticks out each side of the bar
 	MarkerColor = Color3.fromRGB(255, 255, 255),
 	LabelText = "POWER",
-	LabelHeight = 34, -- px, under the bar
+	LabelHeight = 34, -- px, above the bar
 }
 
 ---------------------------------------------------------------------------
