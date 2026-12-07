@@ -6,13 +6,15 @@
 --               throwTime is the client's workspace:GetServerTimeNow() at release.
 -- ThrowResult   server -> clients (Types.ThrowResult). Accepted throws go to everyone;
 --               rejections only to the thrower.
+-- ThrowMode     client -> server  (wantsIn: boolean). The server answers through the
+--               player's "InThrowMode" attribute.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
-export type RemoteName = "ThrowRequest" | "ThrowResult"
+export type RemoteName = "ThrowRequest" | "ThrowResult" | "ThrowMode"
 
-local NAMES: { RemoteName } = { "ThrowRequest", "ThrowResult" }
+local NAMES: { RemoteName } = { "ThrowRequest", "ThrowResult", "ThrowMode" }
 local FOLDER_NAME = "Remotes"
 
 local Remotes = {}

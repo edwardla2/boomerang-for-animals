@@ -30,6 +30,8 @@ local CatchFX = {}
 
 local follow: Follow? = nil
 local kickStart = -math.huge
+local kickMagnitude = 0
+local kickDuration = 1
 local baseCFrame: CFrame? = nil -- camera before our offset, restored next frame
 
 local gui: ScreenGui
@@ -48,9 +50,16 @@ function CatchFX.follow(getPosition: () -> Vector3?, isReturning: () -> boolean)
 	follow = { GetPosition = getPosition, IsReturning = isReturning, Start = os.clock(), ReturnStart = nil }
 end
 
+-- Camera shake of `magnitude` studs, fading out over `duration` seconds.
+function CatchFX.shake(magnitude: number, duration: number)
+	kickStart = os.clock()
+	kickMagnitude = magnitude
+	kickDuration = math.max(duration, 1e-3)
+end
+
 function CatchFX.catch(worldPosition: Vector3)
 	local now = os.clock()
-	kickStart = now
+	CatchFX.shake(Config.Feel.CameraKickMagnitude, Config.Feel.CameraKickDuration)
 	burstStart = now
 	local camera = Workspace.CurrentCamera
 	if camera then
@@ -117,10 +126,10 @@ local function applyCamera()
 		end
 	end
 
-	local kt = (now - kickStart) / feel.CameraKickDuration
+	local kt = (now - kickStart) / kickDuration
 	if kt < 1 then
-		local m = feel.CameraKickMagnitude * (1 - kt)
-		result += Vector3.new((math.random() * 2 - 1) * m, (math.random() * 2 - 1) * m, 0)
+		local m = kickMagnitude * (1 - kt)
+		result += result.RightVector * ((math.random() * 2 - 1) * m) + result.UpVector * ((math.random() * 2 - 1) * m)
 		changed = true
 	end
 

@@ -217,6 +217,56 @@ local function buildPen(origin: Vector3, parent: Instance): BasePart
 	return floor
 end
 
+-- Throwing spot: a white pad with a glowing ring and a floating THROW label.
+local function buildThrowSpot(plotIndex: number, parent: Instance)
+	local tm = Config.ThrowMode
+	local spot = Layout.throwSpot(plotIndex)
+	local diameter = tm.SpotRadius * 2
+	local function disc(name: string, d: number, y: number, color: Color3, material: Enum.Material): Part
+		local p = Instance.new("Part")
+		p.Name = name
+		p.Shape = Enum.PartType.Cylinder
+		p.Size = Vector3.new(tm.SpotThickness, d, d)
+		p.CFrame = CFrame.new(spot.Position + Vector3.new(0, y, 0)) * CFrame.Angles(0, 0, math.pi / 2)
+		p.Color = color
+		p.Material = material
+		p.Anchored = true
+		p.CanCollide = false
+		p.CanQuery = false
+		p.CanTouch = false
+		p.CastShadow = false
+		p.Parent = parent
+		return p
+	end
+	disc("ThrowSpotRing", diameter, tm.SpotThickness / 2, tm.SpotRingColor, Enum.Material.Neon)
+	disc(
+		"ThrowSpot",
+		diameter - tm.SpotRingWidth * 2,
+		tm.SpotThickness / 2 + 0.02,
+		tm.SpotColor,
+		Enum.Material.SmoothPlastic
+	)
+
+	-- Floating label on its own invisible anchor (the discs are rotated).
+	local anchor = Instance.new("Part")
+	anchor.Name = "SpotLabelAnchor"
+	anchor.Size = Vector3.one
+	anchor.CFrame = CFrame.new(spot.Position + Vector3.new(0, tm.SpotLabelHeight, 0))
+	anchor.Transparency = 1
+	anchor.Anchored = true
+	anchor.CanCollide = false
+	anchor.CanQuery = false
+	anchor.CanTouch = false
+	anchor.Parent = parent
+	local billboard = Instance.new("BillboardGui")
+	billboard.Name = "SpotLabel"
+	billboard.Size = tm.SpotLabelSize
+	billboard.MaxDistance = tm.SpotLabelMaxDistance
+	billboard.LightInfluence = 0
+	billboard.Parent = anchor
+	textLabel(tm.SpotLabelText, tm.SpotRingColor).Parent = billboard
+end
+
 local function buildPlot(plotIndex: number, parent: Instance): PlotParts
 	local w, s = Config.World, Config.WorldStyle
 	local origin = Layout.plotOrigin(plotIndex)
@@ -233,6 +283,7 @@ local function buildPlot(plotIndex: number, parent: Instance): PlotParts
 	})
 
 	local penFloor = buildPen(origin, model)
+	buildThrowSpot(plotIndex, model)
 
 	-- Where characters appear: above the platform, facing the field (+Z).
 	local spawnTop = platform.Position + Vector3.new(0, platform.Size.Y / 2 + s.SpawnHeightAbovePlatform, 0)

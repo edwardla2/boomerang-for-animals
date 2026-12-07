@@ -33,6 +33,22 @@ function Layout.launchPoint(plotIndex: number): Vector3
 	return Layout.plotOrigin(plotIndex) + Vector3.new(0, Config.Throw.LaunchHeight, 0)
 end
 
+-- Throwing spot: centre of the pad on top of the platform, facing the field (+Z).
+function Layout.throwSpot(plotIndex: number): CFrame
+	local w = Config.World
+	local pos = Layout.plotOrigin(plotIndex) + Vector3.new(0, w.PlatformSize.Y, -Config.ThrowMode.SpotInset)
+	return CFrame.lookAt(pos, pos + Vector3.zAxis)
+end
+
+-- Is `position` (a character root) standing on this plot's spot? `slack` widens it.
+function Layout.isOnThrowSpot(plotIndex: number, position: Vector3, slack: number): boolean
+	local tm = Config.ThrowMode
+	local spot = Layout.throwSpot(plotIndex).Position
+	local flat = Vector2.new(position.X - spot.X, position.Z - spot.Z).Magnitude
+	local dy = position.Y - spot.Y
+	return flat <= tm.SpotRadius + slack and dy >= -1 and dy <= tm.SpotMaxHeight
+end
+
 -- Throw target for an aim: direction from the launch point toward
 -- `pointerGround` (limited to Aim.MaxAngleDegrees either side of straight out),
 -- `distance` studs out, then kept inside the field walls. At flight height.

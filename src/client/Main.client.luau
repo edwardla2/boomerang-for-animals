@@ -2,7 +2,15 @@
 -- Client entry point: start every controller in order.
 
 local Controllers = script.Parent.Controllers
-local ORDER = { "SpawnCamera", "ThrowSwing", "CatchFX", "AnimalRenderer", "ThrowController", "AimController" }
+local ORDER = {
+	"SpawnCamera",
+	"ThrowSwing",
+	"CatchFX",
+	"ThrowModeController",
+	"AnimalRenderer",
+	"ThrowController",
+	"AimController",
+}
 
 for _, name in ORDER do
 	local controller = require(Controllers:FindFirstChild(name) :: ModuleScript) :: any

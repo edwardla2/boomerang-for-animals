@@ -1,6 +1,6 @@
 --!strict
--- Hold-to-aim + timing meter (mouse and touch). Press and hold anywhere in the
--- game view (not on UI): a target circle appears in your field, following the
+-- Hold-to-aim + timing meter (mouse and touch), only in throw mode
+-- (ThrowModeController). Press and hold anywhere in the game view (not on UI): a target circle appears in your field, following the
 -- pointer's direction. While you hold, a timing meter on the left of the screen
 -- bounces 0 -> max -> 0 -> max (Config.Aim.SweepSeconds per sweep) and the
 -- circle slides in and out along the aim in sync. Release throws at the
@@ -18,12 +18,12 @@ local Layout = require(ReplicatedStorage.Shared.Layout)
 local BoomerangPath = require(ReplicatedStorage.Shared.BoomerangPath)
 local ThrowController = require(script.Parent.ThrowController)
 local AnimalRenderer = require(script.Parent.AnimalRenderer)
+local ThrowModeController = require(script.Parent.ThrowModeController)
 
 type Aiming = {
 	Input: InputObject?, -- touch input being tracked (nil = mouse)
 	MeterStart: number?, -- os.clock() when the meter began (after cooldown)
 	Target: Vector3?,
-	SavedCameraType: Enum.CameraType?,
 }
 
 type MeterUi = {
@@ -209,17 +209,11 @@ local function pointerGround(state: Aiming): Vector3?
 end
 
 local function begin(input: InputObject?)
-	if aiming or typeof(localPlayer:GetAttribute("PlotIndex")) ~= "number" then
+	if aiming or typeof(localPlayer:GetAttribute("PlotIndex")) ~= "number" or not ThrowModeController.canAim() then
 		return
 	end
-	local state: Aiming = { Input = input, MeterStart = nil, Target = nil, SavedCameraType = nil }
-	-- Touch: hold the camera still so dragging aims instead of orbiting.
-	local camera = Workspace.CurrentCamera
-	if input and camera then
-		state.SavedCameraType = camera.CameraType
-		camera.CameraType = Enum.CameraType.Scriptable
-	end
-	aiming = state
+	-- The throw-mode camera is scripted, so dragging aims instead of orbiting.
+	aiming = { Input = input, MeterStart = nil, Target = nil }
 end
 
 local function finish(throwIt: boolean)
@@ -230,10 +224,6 @@ local function finish(throwIt: boolean)
 	aiming = nil
 	setVisible(false, nil)
 	AnimalRenderer.setFocus(nil)
-	local camera = Workspace.CurrentCamera
-	if state.SavedCameraType and camera then
-		camera.CameraType = state.SavedCameraType
-	end
 	if throwIt and state.MeterStart ~= nil and state.Target ~= nil then
 		ThrowController.throw(state.Target)
 	end
@@ -245,7 +235,7 @@ local function update(folder: Instance)
 		return
 	end
 	local plotIndex = localPlayer:GetAttribute("PlotIndex")
-	if typeof(plotIndex) ~= "number" then
+	if typeof(plotIndex) ~= "number" or not ThrowModeController.canAim() then
 		finish(false)
 		return
 	end

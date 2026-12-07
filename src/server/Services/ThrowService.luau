@@ -1,5 +1,6 @@
 --!strict
--- Validates throws and decides catches. The client sends only intent
+-- Validates throws and decides catches. Throws are accepted only from players
+-- in throw mode (ThrowModeService). The client sends only intent
 -- (target point + its server-clock throw time); everything else is decided here.
 --
 -- A boomerang catches only at its target, at the moment it arrives: the
@@ -21,6 +22,7 @@ local AnimalPath = require(ReplicatedStorage.Shared.AnimalPath)
 local BoomerangPath = require(ReplicatedStorage.Shared.BoomerangPath)
 local PlotService = require(script.Parent.PlotService)
 local LaneService = require(script.Parent.LaneService)
+local ThrowModeService = require(script.Parent.ThrowModeService)
 
 type PlayerState = {
 	LastStartTime: number?,
@@ -94,6 +96,11 @@ local function onThrowRequest(player: Player, clientThrowId: any, targetPoint: a
 	local plotIndex = PlotService.getPlotIndex(player)
 	if not plotIndex then
 		reject(player, id, "NoPlot")
+		return
+	end
+
+	if not ThrowModeService.isInThrowMode(player) then
+		reject(player, id, "NotInThrowMode")
 		return
 	end
 

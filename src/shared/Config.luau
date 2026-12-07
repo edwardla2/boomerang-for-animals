@@ -268,6 +268,55 @@ Config.Throw = {
 }
 
 ---------------------------------------------------------------------------
+-- Throw mode (GDD §1c): throwing spot, over-the-shoulder camera, prompts.
+-- Timings live in Config.Feel.
+---------------------------------------------------------------------------
+Config.ThrowMode = {
+	-- Spot: a pad on the platform's front edge, facing the field
+	SpotInset = 3.5, -- pad centre this far behind the platform's front edge
+	SpotRadius = 3, -- stand within this flat distance of the centre to get the prompt
+	SpotValidationSlack = 2, -- extra distance the server allows (latency)
+	SpotMaxHeight = 8, -- root may be at most this far above the pad
+	SpotThickness = 0.2,
+	SpotColor = Color3.fromRGB(255, 255, 255),
+	SpotRingColor = Color3.fromRGB(40, 230, 255),
+	SpotRingWidth = 0.5,
+	SpotLabelText = "THROW",
+	SpotLabelHeight = 7, -- studs above the pad
+	SpotLabelSize = UDim2.fromOffset(160, 50),
+	SpotLabelMaxDistance = 80,
+	-- Over-the-shoulder camera, in the spot's frame (studs)
+	ShoulderRight = 2.4, -- camera sits right of the character ...
+	ShoulderUp = 8, -- ... this high above the pad ...
+	ShoulderBack = 8, -- ... and this far behind the spot
+	LookAhead = 26, -- looks at the field this far in front of the spot, at ground level
+	ShoulderFieldOfView = 70,
+	-- Input
+	EnterKey = Enum.KeyCode.E,
+	LeaveKey = Enum.KeyCode.Q,
+	-- Buttons and banner
+	ThrowButtonText = "THROW",
+	ThrowButtonColor = Color3.fromRGB(255, 170, 30),
+	ThrowButtonSize = UDim2.fromOffset(230, 92),
+	ThrowButtonBottom = 0.2, -- gap below the button, fraction of screen height
+	LeaveButtonText = "LEAVE",
+	LeaveButtonColor = Color3.fromRGB(235, 50, 50),
+	LeaveButtonSize = UDim2.fromOffset(170, 72),
+	LeaveButtonMargin = 24, -- px from the bottom-right corner
+	ButtonCornerRadius = 18,
+	ButtonOutlineThickness = 5,
+	KeyHintSize = 30, -- px, the "[E]" chip on the button (keyboard only)
+	PulseScale = 1.06, -- THROW button breathes between 1 and this
+	PulseSpeed = 4, -- radians per second
+	BannerText = "THROW AN ANIMAL!",
+	BannerColor = Color3.fromRGB(255, 220, 50),
+	BannerStrokeThickness = 6,
+	BannerSize = UDim2.fromScale(0.8, 0.16),
+	BannerRotation = -4, -- degrees
+	BannerTopScale = 0.3, -- banner centre, fraction of screen height
+}
+
+---------------------------------------------------------------------------
 -- Boomerangs (GDD §6). Shop prices / training / cooldowns arrive in M2; for
 -- now each tier carries its look. Every tier builds the same sleek shape
 -- (BoomerangShape) in its own look; elemental tiers add an Effect later.
@@ -408,6 +457,17 @@ Config.Feel = {
 	SwingForwardDegrees = 110, -- peak of the follow-through
 	SwingForwardSeconds = 0.14,
 	SwingRecoverSeconds = 0.3,
+	-- Throw mode entry / exit cinematic (GDD §1c)
+	EnterSwoopSeconds = 1.0, -- camera swoop to over-the-shoulder
+	EnterSwoopArc = 5, -- studs the swoop rises in the middle
+	BannerAtSeconds = 0.45, -- "THROW AN ANIMAL!" slams in this long after the swoop starts
+	BannerSlamSeconds = 0.16,
+	BannerStartScale = 2.8,
+	BannerHoldSeconds = 0.7,
+	BannerFadeSeconds = 0.25,
+	BannerShakeMagnitude = 0.35, -- camera shake when the banner lands
+	BannerShakeSeconds = 0.2,
+	LeaveSwoopSeconds = 0.4, -- quick reverse swoop back to the normal camera
 }
 
 ---------------------------------------------------------------------------
