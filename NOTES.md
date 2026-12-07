@@ -48,6 +48,31 @@ GDD.md was updated first (§1–§6, §11, §12, §14), then steps 1–6.
 3. Juice: wind-up/whip snappiness (`Config.Pose`, `Feel.Whip*`), push-in, the impact frame (`Feel.Impact*`). Is the catch flash too white?
 4. Steel Fang size and look in flight. Tag fading distances.
 
+## Approved: UI restyle (look & feel note, approved 2026-12-07; not built yet)
+
+Locked by SCOPE.md §10 (UI style). Build it in a fresh session.
+
+1. **What it looks like:** a shared `UIStyle` module that every screen uses.
+   - **Text:** FredokaOne everywhere, white with a thick round-jointed black `UIStroke` (about 2.5–3px, scaled with text size), no shadow.
+   - **Buttons:** pills (`UICorner`) with a lighter-to-darker vertical `UIGradient`, a darker border and a darker "bottom lip" frame a few px below for a 3D look. They shrink to about 0.94 when pressed.
+2. **What changes on screen today:**
+   - **THROW and LEAVE:** red primary pills. The key hint becomes a small blue secondary pill.
+   - **POWER meter:** a dark rounded track with a black stroke, a bright green → yellow → red gradient fill, and white outlined text inside.
+   - **"THROW AN ANIMAL!":** big white text with a heavy black outline, top-centre, keeping the slam.
+3. **World text:** zone signs and rarity tags lose their boards and chips. Signs become zone-coloured outlined text. Rarity tags become outlined text: RARE blue, EPIC purple, LEGENDARY gold, and nothing on Common or Uncommon. Tag stacking and fading stay as they are. The spot label gets the same treatment.
+4. **What Snipe does:** the standard Roblox simulator look. We match its feel using Roblox built-ins only (UICorner, UIGradient, UIStroke, frames), with no images or icons copied from Snipe.
+5. **Where we differ:** the anime banner keeps its slam-in, and badge icons are simple shapes or emoji until we have our own art.
+6. **Config values:** a new `Config.UIStyle` holding:
+   - **Text:** the font, outline thickness and its ratio to text size, and text colours.
+   - **Buttons:** colour stops for red primary and blue secondary, the lip offset, the press scale and corner radius.
+   - **Bars:** track colour and fill gradient stops.
+   - **World text:** outline thickness.
+
+   The current `Config.UI` and `Config.Meter` colours move into it, and `HeadingFont` (LuckiestGuy) is removed.
+7. **Built now vs later:** now, the style module plus restyling what exists (THROW, LEAVE, POWER meter, banner, zone signs, rarity tags, the spot label). The label/value RichText (label white, value coloured, e.g. `RANGE: 725K` with the value in red), gradient badges with an icon overlapping the left edge, small dark count pills and float-up pop-ups go into the module now but are first used by the M2/M4 HUD.
+8. **Docs:** GDD §14's UI line gets replaced with this style. Align GDD with SCOPE's new meter-reach wording in the same commit.
+9. **Verify:** playtest and screenshot the field with throw mode off, throw mode with the meter, and a rare tag, then commit and push.
+
 ## Tooling gotchas
 - Studio's command context (`execute_luau`) gets **fresh module instances**: requiring a controller there does not return the running game's copy. To test controller code, call its `start()` on the fresh copy.
 - The `user_mouse_input` tool takes screen coordinates that exclude the top-bar inset, i.e. `camera:WorldToScreenPoint`. `mouseButtonUp` needs a position in the same call.
