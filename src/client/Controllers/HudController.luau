@@ -175,6 +175,17 @@ local function buildMoney()
 	income.Position = UDim2.fromOffset(hang, size.Y + h.MoneyBadgeGap)
 	income.Parent = holder
 	incomeValue.Text = "$" .. commas(h.IncomePlaceholder) .. "/s"
+	-- Live cash and $/s from the server's player attributes (M2).
+	local CatchMath = require(ReplicatedStorage.Shared.CatchMath)
+	local function money()
+		local cash = localPlayer:GetAttribute("Cash")
+		local income = localPlayer:GetAttribute("Income")
+		cashValue.Text = "$" .. CatchMath.short(if typeof(cash) == "number" then cash else 0)
+		incomeValue.Text = "$" .. CatchMath.short(if typeof(income) == "number" then income else 0) .. "/s"
+	end
+	localPlayer:GetAttributeChangedSignal("Cash"):Connect(money)
+	localPlayer:GetAttributeChangedSignal("Income"):Connect(money)
+	task.defer(money)
 end
 
 ---------------------------------------------------------------------------

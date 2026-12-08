@@ -19,6 +19,8 @@ local BoomerangBuilder = require(ReplicatedStorage.Shared.BoomerangBuilder)
 local AnimalRenderer = require(script.Parent.AnimalRenderer)
 local ThrowPose = require(script.Parent.ThrowPose)
 local CatchFX = require(script.Parent.CatchFX)
+local RevealController = require(script.Parent.RevealController)
+local AnimalLook = require(ReplicatedStorage.Shared.AnimalLook)
 
 type Throw = {
 	Flight: Types.Flight,
@@ -30,6 +32,11 @@ type Throw = {
 	CarriedDef: Types.AnimalDef?,
 	CarriedRotation: CFrame,
 	GrabClock: number, -- os.clock() of the grab, for the catch pop
+	ThrowId: number?,
+	-- Own catch: the outbound flight is slowed on this screen for the reveal (GDD §5).
+	CineStart: number?, -- os.clock() the slow-down began
+	CineFrom: number?, -- real outbound elapsed at that moment
+	CineHit: boolean?,
 }
 
 local ThrowController = {}
@@ -201,6 +208,9 @@ end
 
 -- Seconds until the local player may throw again (0 = ready).
 function ThrowController.cooldownRemaining(): number
+	if RevealController.isActive() then
+		return 1
+	end
 	local cooldown = math.max(0, lastLocalThrowTime + Config.Throw.CooldownSeconds - serverNow())
 	if ownInFlightCount() >= Config.Throw.MaxInFlightPerPlayer then
 		return math.max(cooldown, 1e-3)
@@ -255,10 +265,36 @@ local function onResult(result: Types.ThrowResult)
 		-- Adopt the server's timeline (same as the prediction unless the rewind was clamped).
 		throw.Flight = flightFromResult(result)
 		throw.Catch = result.Catch
+		throw.ThrowId = result.ThrowId
+		local catch = result.Catch
+		if catch and catch.Roll then
+			-- Slow the rest of the outbound flight down to Reveal.FlightSeconds on this screen.
+			throw.CineStart = os.clock()
+			throw.CineFrom = math.clamp(serverNow() - throw.Flight.StartTime, 0, throw.Flight.TurnTime)
+			CatchFX.stopFollow()
+			local frozen = AnimalRenderer.take(catch.AnimalId)
+			RevealController.begin(result, throw.Model, frozen)
+		end
 		return
 	end
 	if result.Accepted then
-		startThrow(flightFromResult(result), Players:GetPlayerByUserId(result.UserId), result.Catch)
+		local throw = startThrow(flightFromResult(result), Players:GetPlayerByUserId(result.UserId), result.Catch)
+		throw.ThrowId = result.ThrowId
+		if result.Catch then
+			-- The caught animal leaves the field at once; it rides home after the reveal.
+			local model = AnimalRenderer.take(result.Catch.AnimalId)
+			if model then
+				model:Destroy()
+			end
+		end
+	end
+end
+
+local function onFlightUpdate(update: Types.FlightUpdate)
+	for _, throw in throws do
+		if throw.ThrowId == update.ThrowId and throw.Thrower and throw.Thrower.UserId == update.UserId then
+			throw.Flight.FreezeTime = update.FreezeTime
+		end
 	end
 end
 
@@ -267,13 +303,14 @@ local function grabAnimal(throw: Throw, catch: Types.CatchInfo)
 	if not def then
 		return
 	end
-	local model = AnimalRenderer.take(catch.AnimalId) or AnimalRenderer.buildModel(def)
+	local roll = catch.Roll
+	local model = if roll then AnimalLook.build(def, roll.Size, roll.Mutation) else AnimalRenderer.buildModel(def)
 	throw.CarriedRotation = model:GetPivot().Rotation
 	throw.Carried = model
 	throw.CarriedDef = def
 	throw.GrabClock = os.clock()
 	model.Parent = container
-	if throw.Thrower == localPlayer then
+	if throw.Thrower == localPlayer and not roll then
 		CatchFX.catch(throw.Flight.TurnPoint)
 	end
 end
@@ -288,6 +325,21 @@ local function render()
 		local elapsed = now - flight.StartTime
 		local hand = handPosition(throw.Thrower)
 		local pos, phase = BoomerangPath.positionAt(flight, now, hand)
+		local cineStart, cineFrom = throw.CineStart, throw.CineFrom
+		if cineStart and cineFrom and not throw.CineHit then
+			-- Own catch: slowed outbound on this screen, then hover until the reveal ends.
+			local rate = (flight.TurnTime - cineFrom) / Config.Reveal.FlightSeconds
+			local e = cineFrom + (os.clock() - cineStart) * rate
+			if e >= flight.TurnTime then
+				throw.CineHit = true
+				RevealController.hit(flight.TurnPoint)
+			else
+				pos, phase = BoomerangPath.outboundPointAt(flight, e), "Outbound"
+			end
+		end
+		if throw.CineStart and phase == "Outbound" and elapsed >= flight.TurnTime then
+			pos = if throw.CineHit then flight.TurnPoint else pos
+		end
 		if phase == "Done" then
 			destroyThrow(throw)
 			continue
@@ -302,7 +354,9 @@ local function render()
 		throw.TrailCarrier.CFrame = CFrame.new(pos)
 
 		local catch = throw.Catch
-		if catch and not throw.Carried and elapsed >= flight.TurnTime then
+		-- Held boomerangs (catch reveal) pick the animal up when they start home.
+		local grabAt = if catch and catch.Roll then flight.TurnTime + flight.FreezeTime else flight.TurnTime
+		if catch and not throw.Carried and elapsed >= grabAt then
 			grabAnimal(throw, catch)
 		end
 		local carried, def = throw.Carried, throw.CarriedDef
@@ -328,6 +382,7 @@ function ThrowController.start()
 
 	requestRemote = Remotes.event("ThrowRequest")
 	Remotes.event("ThrowResult").OnClientEvent:Connect(onResult)
+	Remotes.event("FlightUpdate").OnClientEvent:Connect(onFlightUpdate)
 	RunService.RenderStepped:Connect(render)
 end
 

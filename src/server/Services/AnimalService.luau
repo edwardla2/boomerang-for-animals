@@ -295,8 +295,9 @@ end
 function AnimalService.start()
 	-- Studio-only test hook (the command bar gets fresh module copies).
 	if game:GetService("RunService"):IsStudio() and Config.Debug.StudioHooks then
-		(_G :: any).AnimalService = AnimalService
-		(_G :: any).AnimalAction = onAction
+		local g = _G :: any
+		g.AnimalService = AnimalService
+		g.AnimalAction = onAction
 	end
 	for index = 1, Config.World.PlotCount do
 		local plot = PlotService.getPlotParts(index)

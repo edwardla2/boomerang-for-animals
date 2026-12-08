@@ -108,6 +108,10 @@ function CatchFX.follow(getPosition: () -> Vector3?, isReturning: () -> boolean)
 	}
 end
 
+function CatchFX.stopFollow()
+	follow = nil
+end
+
 -- The local player let go of a throw.
 function CatchFX.release()
 	local feel = Config.Feel
