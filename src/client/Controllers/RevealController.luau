@@ -27,6 +27,7 @@ local AnimalLook = require(ReplicatedStorage.Shared.AnimalLook)
 local CatchMath = require(ReplicatedStorage.Shared.CatchMath)
 local ThrowModeController = require(script.Parent.ThrowModeController)
 local AnimalRenderer = require(script.Parent.AnimalRenderer)
+local RevealOcclusion = require(script.Parent.RevealOcclusion)
 
 type Phase = "Idle" | "Flight" | "Egg" | "Card" | "Return"
 
@@ -728,6 +729,12 @@ function RevealController.begin(res: Types.ThrowResult, model: Model, animal: Mo
 	setTextTransparency(luckLabel, 0)
 	local cam = Workspace.CurrentCamera
 	savedFov = if cam then cam.FieldOfView else 70
+	local launch = Layout.launchPoint(res.PlotIndex)
+	local ignore: { Instance } = { world, model }
+	if localPlayer.Character then
+		table.insert(ignore, localPlayer.Character)
+	end
+	RevealOcclusion.begin(launch, res.Target, ignore)
 end
 
 -- The slowed boomerang reached the catch point.
@@ -873,6 +880,12 @@ local function updateCameraFlight(now: number)
 	end
 	forward = if forward.Magnitude > 1e-3 then forward.Unit else Vector3.zAxis
 	local eye = pos - forward * R.ChaseBack + Vector3.new(0, R.ChaseUp, 0)
+	if typeof(index) == "number" then
+		-- Stay inside the field's width, never in the canyon walls.
+		local centreX = Layout.plotOrigin(index).X
+		local half = Config.World.FieldWidth / 2 - R.ChaseEdgeInset
+		eye = Vector3.new(math.clamp(eye.X, centreX - half, centreX + half), eye.Y, eye.Z)
+	end
 	local target = CFrame.lookAt(eye, pos + forward * R.ChaseLookAhead)
 	local blend = smooth((now - phaseStart) / R.ChaseBlendSeconds)
 	cam.CFrame = (lastCamera or cam.CFrame):Lerp(target, blend)
@@ -927,7 +940,7 @@ local function updateEggCamera(now: number, backFromShoulder: boolean)
 	end
 end
 
-local function update()
+local function update(dt: number)
 	if phase == "Idle" then
 		return
 	end
@@ -989,7 +1002,6 @@ local function update()
 			local n = math.floor((now - typedStart) * R.TypeCharsPerSecond)
 			label.Text = string.upper(string.sub(d.DisplayName, 1, n))
 		end
-		local dt = 1 / 60
 		for _, c in confetti do
 			local p = c.Frame.Position
 			c.Frame.Position = UDim2.fromOffset(p.X.Offset + c.V.X * dt, p.Y.Offset + c.V.Y * dt)
@@ -1007,6 +1019,7 @@ local function update()
 		if t >= 1 then
 			phase = "Idle"
 			gui.Enabled = false
+			RevealOcclusion.clear()
 			clearWorld()
 			confetti = {}
 			hideHud(false)
@@ -1015,6 +1028,14 @@ local function update()
 	end
 	if cam then
 		lastCamera = cam.CFrame
+		if phase == "Flight" or phase == "Egg" or phase == "Card" then
+			local subject = if phase == "Flight"
+					and boomerang
+					and boomerang.Parent
+				then boomerang:GetPivot().Position
+				else hitPoint + Vector3.new(0, focusHeight * R.FocusCentre, 0)
+			RevealOcclusion.update(cam.CFrame.Position, { subject, subject + Vector3.new(0, focusHeight * 0.6, 0) }, dt)
+		end
 	end
 end
 

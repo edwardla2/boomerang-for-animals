@@ -115,10 +115,8 @@ function AnimalRenderer.buildModel(def: Types.AnimalDef): Model
 	local style = Config.AnimalStyle
 	local rarity = Config.Rarities[def.Rarity]
 	local art = VoxelArt.Animals[def.Id]
-	local fieldArt = VoxelArt.Field[def.Id]
-	-- The field version uses the full layout's unit so both come out the same size.
 	local model = if art
-		then VoxelBuilder.build(fieldArt or art, VoxelBuilder.unitFor(art, style.VoxelUnit), def.Id)
+		then VoxelBuilder.build(art, VoxelBuilder.unitFor(art, style.VoxelUnit), def.Id)
 		else placeholderModel(def)
 	model.Name = def.Id
 	local root = model.PrimaryPart :: BasePart

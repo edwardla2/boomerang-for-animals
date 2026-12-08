@@ -79,8 +79,8 @@ Config.WorldStyle = {
 Config.Lighting = {
 	ClockTime = 13.2, -- high, slightly afternoon sun
 	GeographicLatitude = 35,
-	Brightness = 3.2,
-	ExposureCompensation = 0.1,
+	Brightness = 3.4,
+	ExposureCompensation = 0.15,
 	Ambient = Color3.fromRGB(120, 130, 160), -- cool fill in shade
 	OutdoorAmbient = Color3.fromRGB(150, 165, 200), -- sky-blue bounce
 	ColorShiftTop = Color3.fromRGB(255, 235, 200), -- warm sun
@@ -89,16 +89,16 @@ Config.Lighting = {
 	EnvironmentSpecularScale = 0.8,
 	ShadowSoftness = 0.15,
 	ColorCorrection = {
-		Saturation = 0.35,
-		Contrast = 0.15,
-		Brightness = 0.03,
+		Saturation = 0.55,
+		Contrast = 0.2,
+		Brightness = 0.04,
 		TintColor = Color3.fromRGB(255, 250, 240),
 	},
-	Bloom = { Intensity = 0.6, Size = 28, Threshold = 0.95 }, -- only neon/white glows
+	Bloom = { Intensity = 0.8, Size = 30, Threshold = 0.9 }, -- only neon/white glows
 	SunRays = { Intensity = 0.05, Spread = 0.6 },
 	Atmosphere = { -- light haze; far zones stay readable
-		Density = 0.18,
-		Offset = 0.1,
+		Density = 0.12,
+		Offset = 0.05,
 		Color = Color3.fromRGB(190, 225, 255),
 		Decay = Color3.fromRGB(90, 150, 230),
 		Glare = 0.2,
@@ -808,6 +808,16 @@ Config.Reveal = {
 	ChaseLookAhead = 10,
 	ChaseFieldOfView = 80,
 	ChaseBlendSeconds = 0.35,
+	ChaseEdgeInset = 6, -- the chase camera stays this far inside the field's side edges (never in the canyon walls)
+	-- Clear view: parts between the camera and the subject fade out locally
+	Occlusion = {
+		PathMargin = 40, -- studs either side of the throw path to collect parts from
+		Radius = 2, -- the view line is this thick
+		NearRadius = 4, -- parts this close round the camera fade too
+		FadeTo = 0.92, -- LocalTransparencyModifier when blocking
+		FadeSpeed = 14, -- per second
+		FloorClearance = 0.6, -- parts with tops below ground + this are floors: never faded
+	},
 	VortexTrails = 6, -- white spiral trails round the path
 	VortexRadius = 2.2,
 	VortexSpin = 9, -- radians per second
