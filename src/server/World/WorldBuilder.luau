@@ -171,14 +171,67 @@ local function buildField(plotIndex: number, parent: Instance)
 	end
 end
 
+-- Find-or-create a Lighting child of one class under a fixed name (reuses the
+-- place's own Bloom/Atmosphere/... so there's never a duplicate).
+local function effect<T>(parent: Instance, className: string, name: string): T
+	local found = parent:FindFirstChild(name)
+	if not (found and found:IsA(className)) then
+		found = parent:FindFirstChildOfClass(className :: any)
+	end
+	local inst = found or Instance.new(className :: any)
+	inst.Name = name
+	inst.Parent = parent
+	return inst :: any
+end
+
 local function applyLighting()
-	local s = Config.WorldStyle
-	local cc = Lighting:FindFirstChild("ToyColor") or Instance.new("ColorCorrectionEffect")
-	assert(cc:IsA("ColorCorrectionEffect"))
-	cc.Name = "ToyColor"
-	cc.Saturation = s.Saturation
-	cc.Contrast = s.Contrast
-	cc.Parent = Lighting
+	local c = Config.Lighting
+	Lighting.ClockTime = c.ClockTime
+	Lighting.GeographicLatitude = c.GeographicLatitude
+	Lighting.Brightness = c.Brightness
+	Lighting.ExposureCompensation = c.ExposureCompensation
+	Lighting.Ambient = c.Ambient
+	Lighting.OutdoorAmbient = c.OutdoorAmbient
+	Lighting.ColorShift_Top = c.ColorShiftTop
+	Lighting.ColorShift_Bottom = c.ColorShiftBottom
+	Lighting.EnvironmentDiffuseScale = c.EnvironmentDiffuseScale
+	Lighting.EnvironmentSpecularScale = c.EnvironmentSpecularScale
+	Lighting.ShadowSoftness = c.ShadowSoftness
+	Lighting.GlobalShadows = true
+
+	local cc: ColorCorrectionEffect = effect(Lighting, "ColorCorrectionEffect", "ToyColor")
+	cc.Saturation = c.ColorCorrection.Saturation
+	cc.Contrast = c.ColorCorrection.Contrast
+	cc.Brightness = c.ColorCorrection.Brightness
+	cc.TintColor = c.ColorCorrection.TintColor
+	cc.Enabled = true
+
+	local bloom: BloomEffect = effect(Lighting, "BloomEffect", "Bloom")
+	bloom.Intensity = c.Bloom.Intensity
+	bloom.Size = c.Bloom.Size
+	bloom.Threshold = c.Bloom.Threshold
+
+	local rays: SunRaysEffect = effect(Lighting, "SunRaysEffect", "SunRays")
+	rays.Intensity = c.SunRays.Intensity
+	rays.Spread = c.SunRays.Spread
+
+	local atm: Atmosphere = effect(Lighting, "Atmosphere", "Atmosphere")
+	atm.Density = c.Atmosphere.Density
+	atm.Offset = c.Atmosphere.Offset
+	atm.Color = c.Atmosphere.Color
+	atm.Decay = c.Atmosphere.Decay
+	atm.Glare = c.Atmosphere.Glare
+	atm.Haze = c.Atmosphere.Haze
+
+	local dof = Lighting:FindFirstChildOfClass("DepthOfFieldEffect")
+	if dof then
+		dof.Enabled = c.DepthOfField
+	end
+
+	local clouds: Clouds = effect(workspace.Terrain, "Clouds", "Clouds")
+	clouds.Cover = c.Clouds.Cover
+	clouds.Density = c.Clouds.Density
+	clouds.Color = c.Clouds.Color
 end
 
 local function buildPen(origin: Vector3, parent: Instance): BasePart

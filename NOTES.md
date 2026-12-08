@@ -5,8 +5,8 @@
 The user playtested M2: every system works, but it looks like a prototype. Compare everything against `assets/reference/snipe/`. Do one commit per step and take screenshots at each step (`assets/screenshots/polish/NN-*`).
 
 ### Checklist (resume here)
-- [ ] 0. Look & feel note approved *(waiting)*
-- [ ] 1. Lighting: before/after screenshots
+- [x] 0. Look & feel note approved 2026-12-08 (A yes, B yes, C yes)
+- [x] 1. Lighting: `Config.Lighting`, applied in `WorldBuilder.applyLighting`; Future set in `default.project.json` (the place shows Roblox's unified-lighting migration flag; scripts can't read Technology). Before/after: `assets/screenshots/polish/05-lighting-before-after.jpg`
 - [ ] 2a. Owl, code-built dense voxel model
 - [ ] 2b. Owl, `generate_mesh`
 - [ ] 2. **STOP: user picks a or b**, then build all 7 Meadow animals that way
@@ -15,7 +15,7 @@ The user playtested M2: every system works, but it looks like a prototype. Compa
 - [ ] 5. Pen tower + plot decoration, red fence removed
 - [ ] 6. UI fixes: plot name vs RANGE bar, custom Place prompt, no dark MEADOW strip
 
-### Look & feel note (waiting for OK)
+### Look & feel note (approved 2026-12-08)
 1. **Lighting** (`Config.Lighting`): Future lighting, set in `default.project.json` because scripts can't set `Lighting.Technology`. A bright blue sky with puffy `Clouds`, a warm high sun with crisp shadows, and coloured ambient (sky-blue shade, warm outdoor fill). Add ColorCorrection (saturation about +0.35, contrast about +0.15, slightly warm tint), a soft Bloom (low intensity, high threshold so only neon and white glow) and a light Atmosphere haze that keeps far zones readable. Snipe looks punchy and glowy; we match that feel. Before/after screenshots from the same camera.
 2. **Animals:** the Owl built two ways, shown side by side with the Snipe frames.
    - **(a) Code-built:** about 3× denser blocks (0.5-stud voxels instead of chunky ones), a rounded body, a face (big eyes with highlights, beak, brows), ear tufts, folded wings, tail and feet, in 2–3 tones per area. Same-colour neighbours are merged into larger boxes (greedy merge), so a model is about 60–120 parts. Each animal is built once as a template and then cloned. Parts have no collision or queries, and small parts cast no shadow.
@@ -32,7 +32,7 @@ The user playtested M2: every system works, but it looks like a prototype. Compa
    - The Place/Buy prompts use `ProximityPrompt.Style = Custom`, drawn by a client prompt controller in UIStyle: a red action pill, a blue key pill, and a hold ring on touch.
    - The dark zone strips are removed. Each zone name becomes big outlined text in the zone colour, lying on the grass.
 
-**Decisions I need:**
+**Decisions (all approved yes):**
 - **(A)** Pacing follows the *best* of rarity, size and mutation, so a Common that rolls HUGE gets the Rare-length show with its egg steps. Otherwise that roll would be hidden.
 - **(B)** Common and Uncommon cards auto-continue after about 1s (a tap still skips). Rare and above wait for a tap.
 - **(C)** Dice stay at 5 for every rarity, because Luck is the product of 5 dice. Commons just roll them faster, all at once.

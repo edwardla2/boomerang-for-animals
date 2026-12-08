@@ -69,9 +69,43 @@ Config.WorldStyle = {
 	OwnerSignHeight = 12, -- above the pen floor
 	OwnerSignSize = UDim2.fromOffset(220, 50),
 	SpawnHeightAbovePlatform = 3,
-	-- Post-processing: push colours toward the saturated toy look
-	Saturation = 0.2,
-	Contrast = 0.05,
+}
+
+---------------------------------------------------------------------------
+-- Lighting: bright, saturated, glowy (Snipe-like). Applied by WorldBuilder on
+-- the server so it replicates. Lighting.Technology = Future is set in
+-- default.project.json (scripts can't set it).
+---------------------------------------------------------------------------
+Config.Lighting = {
+	ClockTime = 13.2, -- high, slightly afternoon sun
+	GeographicLatitude = 35,
+	Brightness = 3.2,
+	ExposureCompensation = 0.1,
+	Ambient = Color3.fromRGB(120, 130, 160), -- cool fill in shade
+	OutdoorAmbient = Color3.fromRGB(150, 165, 200), -- sky-blue bounce
+	ColorShiftTop = Color3.fromRGB(255, 235, 200), -- warm sun
+	ColorShiftBottom = Color3.fromRGB(110, 140, 200),
+	EnvironmentDiffuseScale = 0.6,
+	EnvironmentSpecularScale = 0.8,
+	ShadowSoftness = 0.15,
+	ColorCorrection = {
+		Saturation = 0.35,
+		Contrast = 0.15,
+		Brightness = 0.03,
+		TintColor = Color3.fromRGB(255, 250, 240),
+	},
+	Bloom = { Intensity = 0.6, Size = 28, Threshold = 0.95 }, -- only neon/white glows
+	SunRays = { Intensity = 0.05, Spread = 0.6 },
+	Atmosphere = { -- light haze; far zones stay readable
+		Density = 0.18,
+		Offset = 0.1,
+		Color = Color3.fromRGB(190, 225, 255),
+		Decay = Color3.fromRGB(90, 150, 230),
+		Glare = 0.2,
+		Haze = 0.4,
+	},
+	Clouds = { Cover = 0.62, Density = 0.75, Color = Color3.fromRGB(255, 255, 255) },
+	DepthOfField = false,
 }
 
 ---------------------------------------------------------------------------
