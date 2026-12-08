@@ -17,8 +17,8 @@
 0. **Step up**: stand on the throwing spot at the front of your plot and press THROW to enter throw mode (§1c).
 1. **Aim + time**: press and hold to aim; a timing meter bounces while you hold. Release to throw at the meter's current distance (§1a).
 2. **Catch**: the boomerang flies to the target point. If an animal is there when it arrives, it's caught.
-3. **Return**: the boomerang flies back carrying the animal.
-4. **Catch reveal** (§5): dice luck roll → mutation and size rolls → reveal card.
+3. **Catch reveal** (§5): dice luck roll during the flight → egg escalation (size, mutation) → hatch + reveal card.
+4. **Return**: the boomerang flies back carrying the animal.
 5. **Collect**: the animal goes into your backpack; carry it into your pen tower (or use EQUIP BEST).
 6. **Earn**: animals in your pen tower generate $/sec.
 7. **Upgrade**: better boomerangs, targets, more pen cubes → more Range → unlock the next zone band → rarer animals.
