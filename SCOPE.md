@@ -35,19 +35,22 @@ The reveal now starts **during the flight**, and the animal is hidden in an **eg
 
 The mutation and size rolls are boosted by Luck xN. Tapping fast-forwards the current step. Bigger results get more steps and more fanfare.
 
-### 3. Size variants
+### 3. Size variants *(BIG added Dec 7)*
 | Size | Chance | Income | Scale |
 |---|---|---|---|
-| Normal | 80% | x1 | 1.0 |
-| Large | 15% | x1.5 | 1.3 |
+| Normal | 65% | x1 | 1.0 |
+| Big | 20% | x1.25 | 1.15 |
+| Large | 10% | x1.5 | 1.3 |
 | Huge | 4.5% | x3 | 1.7 |
 | Giant | 0.5% | x10 | 2.3 |
 
-### 4. Pen: pedestals
-- Animals stand on **pedestals in a grid** on the plot, each with a floating `$/s` label.
-- Start with 6 pedestals and buy more.
-- Buttons: **Equip Best** and **Sell**. Clicking a pedestal shows the animal's details.
-- Extra caught animals go to the backpack.
+**Luck:** Luck xN is the product of 5 real d6 (x1 to x7,776). It boosts the size and mutation odds softly: every non-Normal chance is multiplied by `luck^0.3` (in Config), then renormalised.
+
+### 4. Pen: lattice tower *(changed from pedestals Dec 7, like the Snipe frames)*
+- A **tall lattice tower** of stacked open voxel cubes stands in the pen behind the throwing platform. Each placed animal sits in its own cube with a floating `$/s` label.
+- You **carry** a caught animal (hotbar) into the pen to place it. Placing one when every cube is taken shows a red **`Pen full!`** banner.
+- A **capacity sign** next to the tower (wooden board, `🐾 6 > 7`, red price pill) buys one more cube.
+- The **My Animals** panel lists what's on your plot (PICK UP / SELL) and in your backpack (EQUIP / SELL), with EQUIP BEST at the bottom.
 
 ### 5. Range via targets
 - A **target stand** sits beside the throwing spot. In throw mode you can aim at the targets.
@@ -106,7 +109,7 @@ Completion flags are saved so returning players never see it again.
 
 ### 12. Social
 - **Leaderboard** board in the hub: top $/s and most Legendaries.
-- **Plots are visitable:** walk over and read other players' pedestals.
+- **Plots are visitable:** walk over and read other players' pen towers.
 - No server-wide catch announcements at launch.
 
 ### 13. Monetization (balanced)

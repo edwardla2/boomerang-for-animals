@@ -1,6 +1,6 @@
 # Working notes
 
-## M2 look & feel note (waiting for OK, 2026-12-07)
+## M2 look & feel note (approved 2026-12-07: a dice only on catches; b BIG added; c luck^0.3; d lattice tower instead of pedestals)
 
 Covers REFERENCE.md phases 4–8: flight, egg, hatch and card, return, pen and My Animals. The phases are numbered 0–8, so this note treats "4–9" as 4 through 8. Art, icons and dice are all built in code; nothing is copied from Snipe.
 

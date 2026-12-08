@@ -19,9 +19,9 @@
 2. **Catch**: the boomerang flies to the target point. If an animal is there when it arrives, it's caught.
 3. **Return**: the boomerang flies back carrying the animal.
 4. **Catch reveal** (§5): dice luck roll → mutation and size rolls → reveal card.
-5. **Collect**: the animal goes onto a free pedestal on your plot, or into your backpack if every pedestal is full.
-6. **Earn**: pedestal animals generate $/sec.
-7. **Upgrade**: better boomerangs, targets, more pedestals → more Range → unlock the next zone band → rarer animals.
+5. **Collect**: the animal goes into your backpack; carry it into your pen tower (or use EQUIP BEST).
+6. **Earn**: animals in your pen tower generate $/sec.
+7. **Upgrade**: better boomerangs, targets, more pen cubes → more Range → unlock the next zone band → rarer animals.
 
 ### 1a. Throw mechanic (aim + timing meter)
 
@@ -93,13 +93,16 @@ Rarity spawn weights per zone: Common 60%, Uncommon 25%, Rare 10%, Epic 4%, Lege
 - Every animal is a voxel model built from cubes (§14).
 - No server-wide catch or spawn announcements at launch.
 
-## 5. Catch reveal: dice, mutation, size (Snipe-style, full)
+## 5. Catch reveal: dice in flight, egg escalation, hatch (Snipe-style, full)
 
-After every catch, in about 2s total. Tapping skips it after 0.5s. Bigger rarities get a bigger fanfare.
+The flow follows the Snipe frames in `assets/reference/snipe/` (REFERENCE.md phases 4–8). It plays only for the thrower and only on a catch; misses keep the fast flight.
 
-1. **Dice luck roll:** 3–4 dice spin and land on multipliers that combine into **"Luck xN"**. The dice animation is what sells it.
-2. **Mutation roll** and **size roll**, both boosted by Luck xN (and by VIP, boosts and Lucky Throw).
-3. **Reveal card:** the animal spinning, its name, rarity colour, odds ("1 in 80"), mutation, size ("LARGE!") and $/s. Then "click to continue".
+1. **Flight + dice:** the thrower's view slows the boomerang to about 4s, the camera chases it, the screen dims and white spiral trails wrap the path. 5 golden voxel d6 tumble in one at a time. Each pops `xP` (its pips) into the top `🍀 Luck xN 🍀` counter, which rolls up. The total slams in huge and rainbow, then shrinks back. Zone pills fade in and out as the boomerang crosses each band.
+2. **Egg escalation:** a voxel egg with light rays appears at the hit spot under `[1 in N]` (N = the animal's odds in its zone × size odds × mutation odds). It climbs a tier every ~1.5s, through each size up to the one rolled (BIG / LARGE / HUGE / GIANT, each word in its colour), then the mutation. Each step grows or re-skins the egg and punches the camera in.
+3. **Hatch + card:** the egg bursts and the animal appears. The name types in letter by letter, followed by the rarity word, the mutation tag, `+$X/s`, the size word, confetti and TAP TO CONTINUE. A tap fast-forwards the current step.
+4. **Return:** the boomerang flies home carrying the animal, which goes into the backpack/hotbar. Others see the boomerang hover at the catch spot until the reveal ends. The server holds your next throw until then (with a timeout).
+
+**Luck:** Luck = the product of the 5 dice (x1 to x7,776). Every non-Normal size and mutation chance is multiplied by `luck^Luck.Exponent` (0.3: x864 ≈ ×7.6), then renormalised so Normal takes the rest.
 
 **Mutations**
 
@@ -114,8 +117,9 @@ After every catch, in about 2s total. Tapping skips it after 0.5s. Bigger rariti
 
 | Size | Chance | Income | Scale |
 |------|--------|--------|-------|
-| Normal | 80% | x1 | 1.0 |
-| Large | 15% | x1.5 | 1.3 |
+| Normal | 65% | x1 | 1.0 |
+| Big | 20% | x1.25 | 1.15 |
+| Large | 10% | x1.5 | 1.3 |
 | Huge | 4.5% | x3 | 1.7 |
 | Giant | 0.5% | x10 | 2.3 |
 
@@ -139,13 +143,12 @@ After every catch, in about 2s total. Tapping skips it after 0.5s. Bigger rariti
 - Better targets are bought in the shop: Straw ($0, +1), Wood ($1K, +5), Stone ($20K, +25), Iron ($400K, +125), Gold ($8M, +600).
 - Throwing at targets uses the same throw-and-return animation, so it should still feel good.
 
-## 8. Pen: pedestals
+## 8. Pen: lattice tower + My Animals
 
-- Animals stand on **pedestals in a grid** on your plot, each with a floating `$/s` label.
-- Start with **6 pedestals**; each extra one costs `500 × 1.6^(pedestals bought)`.
-- Buttons: **Equip Best** (fills the pedestals with your highest earners, the rest go to the backpack) and **Sell** (an animal sells for 60× its $/s).
-- Clicking a pedestal shows the animal's details. Extra caught animals go to the backpack.
-- Your total $/s floats above your avatar.
+- A **lattice tower** of stacked open voxel cubes stands in the pen behind the throwing platform. Each placed animal sits in a cube with a floating green `$X/s` label.
+- Start with **6 cubes**. Each extra cube costs `500 × 1.6^(cubes bought)`, bought at the **capacity sign** (wooden board, `🐾 6 > 7`, red price pill).
+- Caught animals go to the **backpack** and show in the **hotbar** (slot 1 = boomerang, slots 2–4 = animals). Carry one into the pen and tap PLACE; with no free cube a red **`Pen full!`** banner shows.
+- **My Animals panel** (blue paw tab on the right edge): `ON YOUR PLOT n/cap` cards (icon, mutation tag, name in rarity colour, size, `$X/s`, PICK UP / SELL), `BACKPACK n` cards (EQUIP / SELL), and **EQUIP BEST** at the bottom (fills the tower with your highest earners). An animal sells for 60× its $/s.
 
 ### 8a. Lucky Throw meter
 - **Every 15 throws**, the next throw is a Lucky Throw with **x5 luck**.
@@ -179,7 +182,7 @@ Completion flags are saved, so returning players never see it again.
 
 ### 8g. Social
 - A **leaderboard** board in the hub: top $/s and most Legendaries.
-- **Plots are visitable:** walk over and read other players' pedestals.
+- **Plots are visitable:** walk over and read other players' pen towers.
 
 ## 9. Economy rules
 
@@ -235,7 +238,7 @@ After each milestone the user playtests and records a clip before the next one s
 | # | Name | Contents | Target |
 |---|------|----------|--------|
 | M1 | Feel | Throw mode (§1c), timing meter, anime throw (§1b), field with sideways animals, voxel art (§14), sleek starter boomerang (§6) | **done Dec 7** (throwing and catching is fun with zero progression) |
-| M2 | Catch & collect | Catch reveal (§5: dice, mutation, size), backpack, pedestals (§8), $/s, cash, saving, offline earnings | Dec 8–9 |
+| M2 | Catch & collect | Catch reveal (§5: dice in flight, egg escalation, hatch, card, carried return), backpack/hotbar, lattice pen + My Animals (§8), $/s, cash, saving, offline earnings | Dec 8–9 |
 | M3 | Progression | Targets + Range (§7), zone gates, all 3 zones + 21 animals, shop (boomerangs, targets, slots), floating "MAX RANGE" marker at the reach limit (Snipe-style), locked bands darker with a lock icon | Dec 10–11 |
 | M4 | Retention | Index, Lucky Throw meter, daily quests, onboarding, leaderboard, audio (§8a–8g, §10a); the HUD layout moved to M1 (SCOPE §10) | Dec 12–13 |
 | M5 | Money & launch | Passes, products, starter pack, codes, chest, thumbnails/icon, publish (§10) | Dec 14–15, **launch ~Dec 16** |
