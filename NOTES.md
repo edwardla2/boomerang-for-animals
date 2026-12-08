@@ -1,5 +1,51 @@
 # Working notes
 
+## M2 look & feel note (waiting for OK, 2026-12-07)
+
+Covers REFERENCE.md phases 4–8: flight, egg, hatch and card, return, pen and My Animals. The phases are numbered 0–8, so this note treats "4–9" as 4 through 8. Art, icons and dice are all built in code; nothing is copied from Snipe.
+
+1. **Flight + dice** (`Config.FlightCam`, `Config.Luck`):
+   - On a catch, the thrower's view slows the boomerang to ~4s while the camera chases it from behind and above.
+   - The screen dims to 40% and white spiral trails wrap the path, plus the existing speed lines.
+   - `🍀 Luck x1 🍀` sits top-centre. Five golden voxel d6 tumble toward the camera one at a time (0.35s apart) and land in a row at the bottom-middle.
+   - Each die pops `xP` (its pip count), which flies up into the counter. The counter rolls up live (x6 → x12 → x72 …).
+   - The total slams in mid-screen, huge with a rainbow gradient and sparkles, then shrinks back into the badge.
+   - Zone pills (dark translucent, zone name in its colour) fade in and out as the boomerang crosses each band.
+   - Misses keep today's fast flight, with no dice.
+2. **Egg escalation** (`Config.Egg`):
+   - A voxel egg in the zone's palette lands at the hit spot, with rotating light rays and sparkles.
+   - `[1 in N]` hangs above it, where N = the animal's odds in its zone × the size odds × the mutation odds.
+   - Every ~1.5s it climbs one tier: through each size up to the one rolled (BIG green, LARGE blue, HUGE purple, GIANT gold), then the mutation (Gold, Diamond, Rainbow re-texture the egg).
+   - Each step grows the egg, changes its pattern, recolours the `[1 in N]`, shows the size word under the egg, and punches the camera in.
+   - A plain Normal-size common shows one `[1 in N]` for 1.2s, then hatches.
+3. **Hatch + card** (`Config.Reveal`):
+   - The egg bursts into voxel shards and the animal pops up at its size scale with the rays still behind it.
+   - The name types in letter by letter (white, outlined). Under it: the rarity word in its colour, a mutation tag above the name, then `+$X/s` in green and the size word huge in its colour.
+   - Our own square confetti falls, and TAP TO CONTINUE shows at the bottom. A tap mid-sequence skips to the next step.
+4. **Return:** the camera swoops back over the shoulder, and the boomerang flies home with the animal held under it, shrunk. It lands in your hand, and the animal pops into the hotbar.
+   - Other players see a normal throw, then the boomerang hovering and glowing at the catch spot until your reveal ends. They don't see the egg.
+   - The server holds the next throw until the reveal ends (with a max timeout).
+5. **Hotbar + backpack** (`Config.Hotbar`):
+   - A custom bottom-centre hotbar replaces Roblox's backpack. Slot 1 is the boomerang; slots 2–4 are carried animals (3D voxel icon + `$X/s`), newest first.
+   - Holding an animal slot carries the animal in your arms.
+6. **Pen** (`Config.Pen`, pedestals, as locked in SCOPE §4):
+   - A 3×2 grid of studded pedestals next to the throw spot. Each placed animal stands on one, at its size scale and with its mutation look, under a floating green `$X/s` label.
+   - Walk up carrying an animal and a PLACE prompt appears (tap or E). If every pedestal is taken, a red `Pen full!` banner drops in.
+   - A wooden sign with a red price pill (`🐾 6 > 7  $500`) sells the next pedestal.
+7. **My Animals panel** (`Config.AnimalsPanel`):
+   - A blue paw tab on the right edge opens a right-side panel (~45% width on phones) with a yellow `My Animals` header. A red `>` tab on its left edge closes it.
+   - `ON YOUR PLOT n/6`, then cards: a 3D icon in a rarity-coloured square, the mutation tag, the name in its rarity colour, the size word and `$X/s` in green, and PICK UP (blue) / SELL (red).
+   - `BACKPACK n` cards have EQUIP (green) / SELL.
+   - A big green EQUIP BEST button is pinned at the bottom. Selling pays 60× the $/s.
+8. **Also in M2** (no new look): the HUD cash and $/s badges go live (income every 1s), ProfileStore saving, and a "Welcome back! +$X" popup (offline earnings: 50%, 8h cap).
+
+**Open decisions:**
+- **(a)** Dice only on catches (proposed), or on every throw?
+- **(b)** Add a BIG size tier: Normal 65% / Big 20% x1.25 / Large 10% x1.5 / Huge 4.5% x3 / Giant 0.5% x10 (proposed), or keep the 4 tiers?
+- **(c)** Luck = the product of 5 real d6 (x1 to x7,776), applied softly to the size and mutation odds as `luck^0.3` (x864 → about ×7.6 chance).
+- **(d)** Pen: keep the locked pedestals (proposed), or switch to Snipe's lattice tower?
+
+
 ## M1 closed (2026-12-07)
 
 - **Phone scaling verified:** on the iPhone 17 Pro (device simulator, landscape, 750×381), the meter, its icon and LEAVE all shrink with the HUD (`UIStyle.screenScale`). Nothing overlaps and the meter stays clear of the cash badges. A LEAVE tap exits throw mode and isn't counted as a throw. No script errors. Screenshots are in `assets/screenshots/m1-phone/`.

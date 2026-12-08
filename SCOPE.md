@@ -26,13 +26,14 @@ These decisions are **locked**. GDD.md holds the details and the numbers; where 
 ### 1. Throw mode *(M1, done)*
 Throwing spot → THROW prompt → swoop cinematic → over-the-shoulder, locked in place → hold to aim, release on the bouncing meter → anime throw → LEAVE button. See GDD §1a–1c.
 
-### 2. Catch reveal *(Snipe-style, full)*
-After every catch:
-1. **Dice luck roll:** 3–4 dice spin and land on multipliers that combine into "Luck xN" (the dice animation is what sells it).
-2. **Mutation roll** (Normal / Gold / Diamond / Rainbow) and **size roll**, both boosted by Luck xN.
-3. **Reveal card:** the animal spinning, its name, rarity colour, odds ("1 in 80"), mutation, size ("LARGE!") and $/s. Then "click to continue".
+### 2. Catch reveal *(Snipe-style, full; M2; revised Dec 7 from `assets/reference/snipe/`)*
+The reveal now starts **during the flight**, and the animal is hidden in an **egg** that escalates before it hatches.
+1. **Flight + dice luck roll:** on a catch, the thrower's camera rides the boomerang (slowed down for them only). The screen dims and a white wind vortex wraps the path. **5 golden dice** tumble in one at a time and land in a row; each pops its multiplier into the top `Luck xN` counter, which rolls up live. The total slams in huge and rainbow, then shrinks back to the top. Then **zone name pills** fade in and out as the boomerang passes each zone.
+2. **Mystery egg escalation:** at the hit spot a voxel egg with light rays shows `[1 in N]`. It climbs in steps (size words BIG / LARGE / HUGE / GIANT, then mutation), and each step grows or recolours the egg with a camera punch-in. Commons resolve fast with few or no steps.
+3. **Hatch + reveal card:** the egg bursts, and the animal appears with rays behind it. The name types in letter by letter, followed by the rarity word, the mutation tag, `+$X/s`, a big size word, confetti and TAP TO CONTINUE.
+4. **Return:** the boomerang flies back carrying the animal, which goes into the backpack/hotbar.
 
-The whole sequence takes about 2s and becomes skippable by tap after 0.5s. Bigger rarities get a bigger fanfare.
+The mutation and size rolls are boosted by Luck xN. Tapping fast-forwards the current step. Bigger results get more steps and more fanfare.
 
 ### 3. Size variants
 | Size | Chance | Income | Scale |
@@ -138,7 +139,7 @@ Completion flags are saved so returning players never see it again.
 | # | Name | Contents |
 |---|------|----------|
 | M1 | Feel | Throw mode, timing meter, anime throw, field with sideways animals, voxel art, canyon decoration, full HUD layout with placeholders *(done Dec 7)* |
-| M2 | Catch & collect | Catch reveal (dice, mutation, size), backpack, pedestals, $/s, cash, saving, offline earnings |
+| M2 | Catch & collect | Catch reveal (dice during the flight, egg escalation, hatch, card, carried return), backpack/hotbar, pen, My Animals panel, $/s, cash, saving, offline earnings |
 | M3 | Progression | Targets + Range, zone gates, all 3 zones + 21 animals, shop (boomerangs, targets, slots), Snipe-style floating "MAX RANGE" marker at your reach limit, locked zone bands shown darker with a lock icon |
 | M4 | Retention | Index, Lucky Throw meter, daily quests, onboarding, leaderboard, audio |
 | M5 | Money & launch | Passes, products, starter pack, codes, chest, thumbnails/icon, publish |
