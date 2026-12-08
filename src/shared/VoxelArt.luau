@@ -12,6 +12,8 @@ export type Layout = {
 	Scale: number?, -- extra multiplier on the grid unit (default 1)
 }
 
+local VoxelSculpt = require(script.Parent.VoxelSculpt)
+
 local VoxelArt = {}
 
 local function b(x: number, y: number, z: number, w: number, h: number, d: number, color: string): Block
@@ -19,6 +21,12 @@ local function b(x: number, y: number, z: number, w: number, h: number, d: numbe
 end
 
 local rgb = Color3.fromRGB
+-- Sculpted animals: grid units per sculpt cell, and the field version's
+-- downsample (k cells -> 1, min fill, palette keys that always survive).
+local OWL_VOXEL = 0.22
+local FIELD_LOD = 2
+local FIELD_LOD_FILL = 0.375
+local FIELD_LOD_KEEP = { "eye", "beak" }
 local EYE = rgb(25, 25, 35)
 
 -- Mirror a block across the layout's X centre line (for symmetric pairs).
@@ -43,6 +51,9 @@ local function layout(
 end
 
 VoxelArt.Animals = {} :: { [string]: Layout }
+-- Lower-detail versions for the field, where many animals show at once.
+-- Animals without one use their full layout there too.
+VoxelArt.Field = {} :: { [string]: Layout }
 
 VoxelArt.Animals.Bunny = layout(
 	{
@@ -154,28 +165,119 @@ VoxelArt.Animals.Fox = layout(
 	end
 )
 
-VoxelArt.Animals.Owl = layout(
-	{
-		brown = rgb(160, 100, 50),
-		darkBrown = rgb(110, 65, 35),
-		cream = rgb(255, 230, 180),
-		yellow = rgb(255, 210, 40),
-		beak = rgb(255, 150, 30),
-		eye = EYE,
-	},
-	3.2,
-	function(add, mirror)
-		mirror(b(0.6, 0, 0, 0.8, 0.4, 1, "beak")) -- feet
-		add(b(0, 0.4, 0, 3.2, 3.2, 3, "brown")) -- body
-		add(b(0.6, 0.6, -0.1, 2, 2.2, 0.2, "cream")) -- belly
-		mirror(b(-0.4, 1, 0.3, 0.4, 2.6, 2.4, "darkBrown")) -- wings
-		add(b(-0.1, 3.6, -0.2, 3.4, 2.4, 3.2, "brown")) -- head
-		add(b(0.2, 3.9, -0.3, 2.8, 1.8, 0.2, "cream")) -- face disc
-		mirror(b(0.5, 4.4, -0.4, 0.8, 0.8, 0.2, "yellow")) -- eyes
-		mirror(b(0.75, 4.6, -0.45, 0.35, 0.4, 0.1, "eye")) -- pupils
-		add(b(1.35, 3.9, -0.5, 0.5, 0.6, 0.3, "beak"))
-		mirror(b(0, 6, 0.4, 0.7, 0.8, 0.7, "brown")) -- ear tufts
+-- Owl: sculpted on a dense grid (VoxelSculpt), then merged into boxes.
+local owlGrid, owlColors = (function(): (VoxelSculpt.Grid, { [string]: Color3 })
+	local S = VoxelSculpt
+	local W, H, D = 20, 27, 16
+	local g = S.new(W, H, D)
+	local cx = W / 2
+
+	-- Shapes
+	S.ellipsoid(g, Vector3.new(cx, 9.5, 8), Vector3.new(7, 8, 6), "brown") -- body
+	S.ellipsoid(g, Vector3.new(cx, 18.5, 7.5), Vector3.new(7.5, 6.5, 6), "brown") -- head
+	S.ellipsoid(g, Vector3.new(2.6, 10, 9), Vector3.new(1.7, 6.5, 4.5), "wing") -- left wing
+	S.ellipsoid(g, Vector3.new(W - 2.6, 10, 9), Vector3.new(1.7, 6.5, 4.5), "wing") -- right wing
+	S.box(g, 8, 1, 13, 4, 3, 3, "darkBrown") -- tail
+	S.box(g, 6, 0, 2, 3, 2, 3, "beak") -- left foot
+	S.box(g, W - 9, 0, 2, 3, 2, 3, "beak") -- right foot
+	S.box(g, 3, 23, 6, 3, 2, 3, "darkBrown") -- ear tufts
+	S.box(g, 2, 25, 6, 2, 1, 2, "darkBrown")
+	S.box(g, W - 6, 23, 6, 3, 2, 3, "darkBrown")
+	S.box(g, W - 4, 25, 6, 2, 1, 2, "darkBrown")
+
+	-- Tones: darker back, light crown, lighter wing tips with feather rows
+	S.paint(g, function(_x, y, z, c)
+		if c == "brown" then
+			if z >= 12 then
+				return "darkBrown"
+			elseif y >= 24 then
+				return "lightBrown" -- crown
+			end
+		elseif c == "wing" then
+			if y % 3 == 0 then
+				return if y <= 7 then "lightBrown" else "darkBrown" -- feather rows
+			end
+		end
+		return nil
+	end)
+
+	-- Belly: cream front with a chevron spot pattern
+	for y = 3, 13 do
+		for x = 0, W - 1 do
+			if math.abs(x + 0.5 - cx) <= 4.6 - math.abs(y - 8) * 0.25 then
+				local fz = S.frontZ(g, x, y)
+				if fz then
+					local spot = y % 3 == 1 and (x + y // 3) % 3 == 0
+					S.set(g, x, y, fz, if spot then "spot" else "cream")
+					S.set(g, x, y, fz + 1, "cream")
+				end
+			end
+		end
 	end
+
+	-- Face: two cream discs, big yellow eyes that stick out a cell, pupils, shine
+	local eyes = { Vector2.new(6, 18), Vector2.new(W - 6, 18) }
+	for y = 13, 23 do
+		for x = 0, W - 1 do
+			local p = Vector2.new(x + 0.5, y + 0.5)
+			local d = math.min((p - eyes[1]).Magnitude, (p - eyes[2]).Magnitude)
+			local fz = S.frontZ(g, x, y)
+			if fz and d < 3.7 then
+				S.set(g, x, y, fz, "cream")
+				if d < 2.5 then
+					S.set(g, x, y, fz - 1, if d < 1 then "eye" else "yellow")
+				end
+			end
+		end
+	end
+	for _, e in eyes do -- shine: the pupil's top-left cell
+		local x, y = math.floor(e.X) - 1, math.floor(e.Y)
+		local fz = S.frontZ(g, x, y)
+		if fz then
+			S.set(g, x, y, fz, "shine")
+		end
+	end
+	-- Brows: slanted dark cells above each eye
+	for _, cell in { { 4, 21 }, { 5, 22 }, { 6, 22 }, { 7, 22 }, { 8, 21 } } do
+		for _, x in { cell[1], W - 1 - cell[1] } do
+			local fz = S.frontZ(g, x, cell[2])
+			if fz then
+				S.set(g, x, cell[2], fz, "darkBrown")
+			end
+		end
+	end
+	-- Beak: a two-wide wedge between the eyes
+	for _, cell in { { 16, 1 }, { 15, 2 }, { 14, 1 } } do
+		local y, out = cell[1], cell[2]
+		for x = cx - 1, cx do
+			local fz = S.frontZ(g, x, y) or 2
+			for k = 1, out do
+				S.set(g, x, y, fz - k, "beak")
+			end
+		end
+	end
+
+	S.mirrorX(g)
+	return g,
+		{
+			brown = rgb(165, 105, 55),
+			darkBrown = rgb(110, 66, 34),
+			lightBrown = rgb(205, 150, 90),
+			wing = rgb(135, 85, 45),
+			cream = rgb(250, 218, 160),
+			spot = rgb(200, 140, 80),
+			yellow = rgb(255, 205, 40),
+			beak = rgb(255, 150, 30),
+			eye = EYE,
+			shine = rgb(255, 255, 255),
+		}
+end)()
+VoxelArt.Animals.Owl = VoxelSculpt.toLayout(owlGrid, owlColors, OWL_VOXEL, "brown")
+VoxelArt.Field.Owl = VoxelSculpt.toLayout(
+	VoxelSculpt.downsample(owlGrid, FIELD_LOD, FIELD_LOD_FILL, FIELD_LOD_KEEP),
+	owlColors,
+	OWL_VOXEL * FIELD_LOD,
+	"brown"
 )
 
 VoxelArt.Animals.GoldenDeer = layout(

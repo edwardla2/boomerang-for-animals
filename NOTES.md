@@ -7,9 +7,9 @@ The user playtested M2: every system works, but it looks like a prototype. Compa
 ### Checklist (resume here)
 - [x] 0. Look & feel note approved 2026-12-08 (A yes, B yes, C yes)
 - [x] 1. Lighting: `Config.Lighting`, applied in `WorldBuilder.applyLighting`; Future set in `default.project.json` (the place shows Roblox's unified-lighting migration flag; scripts can't read Technology). Before/after: `assets/screenshots/polish/05-lighting-before-after.jpg`
-- [ ] 2a. Owl, code-built dense voxel model
-- [ ] 2b. Owl, `generate_mesh`
-- [ ] 2. **STOP: user picks a or b**, then build all 7 Meadow animals that way
+- [x] 2a. Owl, code-built: `VoxelSculpt` (ellipsoids + paint rules on a 20×27×16 grid, greedy merge, hidden cells filled) in `VoxelArt.Animals.Owl`: 366 parts. Field version `VoxelArt.Field.Owl` (2× downsample, eyes/beak kept): 95 parts, used by `AnimalRenderer`.
+- [x] 2b. Owl, `generate_mesh` (asset 137246614250805, one textured MeshPart). The prompt word "Lego" fails moderation; leave it out. Comparison object is `Workspace.OwlCompare` in Studio only (not saved to src/; delete after the pick).
+- [ ] 2. **STOP: user picks a or b** *(waiting; sheet: `assets/screenshots/polish/08-owl-compare-sheet.jpg`)*, then build all 7 Meadow animals that way
 - [ ] 3. Reveal punch: 3D dice, vortex flight, studded egg + callouts, pacing by rarity
 - [ ] 4. Visible return: the boomerang carries the animal home, it lands in the hand, the animal pops into the hotbar
 - [ ] 5. Pen tower + plot decoration, red fence removed
