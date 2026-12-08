@@ -8,13 +8,38 @@
 --               rejections only to the thrower.
 -- ThrowMode     client -> server  (wantsIn: boolean). The server answers through the
 --               player's "InThrowMode" attribute.
+-- RevealDone    client -> server  (throwId: number) the thrower closed the catch reveal;
+--               the held boomerang may return.
+-- FlightUpdate  server -> clients (Types.FlightUpdate) a held boomerang now returns.
+-- Inventory     server -> owner   (Types.InventorySnapshot) after every change.
+-- AnimalAction  client -> server  (action: string, animalId: string?) Place / PickUp /
+--               Equip / Sell / EquipBest / BuySlot / Carry / Uncarry.
+-- Notice        server -> owner   (kind: string, amount: number?) "PenFull", "WelcomeBack",
+--               "Sold", "NotEnoughCash", "Bought".
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
-export type RemoteName = "ThrowRequest" | "ThrowResult" | "ThrowMode"
+export type RemoteName =
+	"ThrowRequest"
+	| "ThrowResult"
+	| "ThrowMode"
+	| "RevealDone"
+	| "FlightUpdate"
+	| "Inventory"
+	| "AnimalAction"
+	| "Notice"
 
-local NAMES: { RemoteName } = { "ThrowRequest", "ThrowResult", "ThrowMode" }
+local NAMES: { RemoteName } = {
+	"ThrowRequest",
+	"ThrowResult",
+	"ThrowMode",
+	"RevealDone",
+	"FlightUpdate",
+	"Inventory",
+	"AnimalAction",
+	"Notice",
+}
 local FOLDER_NAME = "Remotes"
 
 local Remotes = {}

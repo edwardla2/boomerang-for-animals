@@ -23,6 +23,20 @@ local BoomerangPath = require(ReplicatedStorage.Shared.BoomerangPath)
 local PlotService = require(script.Parent.PlotService)
 local LaneService = require(script.Parent.LaneService)
 local ThrowModeService = require(script.Parent.ThrowModeService)
+local AnimalCatalog = require(ReplicatedStorage.Shared.AnimalCatalog)
+local CatchMath = require(ReplicatedStorage.Shared.CatchMath)
+local DataService = require(script.Parent.DataService)
+local AnimalService = require(script.Parent.AnimalService)
+
+-- A caught animal waiting for its thrower to finish the reveal (GDD §5).
+type PendingReveal = {
+	ThrowId: number,
+	Flight: Types.Flight,
+	Kind: string,
+	Roll: Types.CatchRoll,
+	InFlightIndex: number,
+	Released: boolean,
+}
 
 type PlayerState = {
 	LastStartTime: number?,
@@ -34,6 +48,10 @@ local ThrowService = {}
 local MAX_COORD = 1e6
 local states: { [Player]: PlayerState } = {}
 local resultRemote: RemoteEvent
+local flightUpdateRemote: RemoteEvent
+local pendingReveals: { [Player]: PendingReveal } = {}
+local nextThrowId = 0
+local rng = Random.new()
 
 local function isFiniteNumber(n: any): boolean
 	return typeof(n) == "number" and n == n and math.abs(n) < math.huge
@@ -63,6 +81,7 @@ local function reject(player: Player, clientThrowId: number, reason: string)
 		Accepted = false,
 		ClientThrowId = clientThrowId,
 		UserId = player.UserId,
+		ThrowId = 0,
 		PlotIndex = 0,
 		Target = Vector3.zero,
 		StartTime = 0,
@@ -103,6 +122,10 @@ local function onThrowRequest(player: Player, clientThrowId: any, targetPoint: a
 		reject(player, id, "NotInThrowMode")
 		return
 	end
+	if pendingReveals[player] then
+		reject(player, id, "Revealing")
+		return
+	end
 
 	local now = Workspace:GetServerTimeNow()
 	local startTime = math.clamp(throwTime :: number, now - Config.Throw.MaxRewindSeconds, now)
@@ -133,11 +156,17 @@ local function onThrowRequest(player: Player, clientThrowId: any, targetPoint: a
 	local flight = BoomerangPath.new(launch, target, startTime)
 	local record = findCatchAtTarget(plotIndex, flight)
 
+	nextThrowId += 1
+	local throwId = nextThrowId
 	local catchInfo: Types.CatchInfo? = nil
-	if record then
+	local def = record and AnimalCatalog.get(record.Def.Id)
+	if record and def then
 		LaneService.claim(record, startTime + flight.OutboundTime)
 		flight = BoomerangPath.withCatch(flight, flight.OutboundTime)
-		catchInfo = { AnimalId = record.Id, Kind = record.Def.Id, Elapsed = flight.OutboundTime }
+		-- Held at the catch point until the thrower closes the reveal (or the timeout).
+		flight.FreezeTime = Config.Reveal.HoldMaxSeconds
+		local roll = CatchMath.roll(def, rng)
+		catchInfo = { AnimalId = record.Id, Kind = record.Def.Id, Elapsed = flight.OutboundTime, Roll = roll }
 	end
 
 	local endTime = BoomerangPath.endTime(flight)
@@ -148,12 +177,19 @@ local function onThrowRequest(player: Player, clientThrowId: any, targetPoint: a
 	player:SetAttribute(lucky.Attribute, ((if typeof(progress) == "number" then progress else 0) + 1) % lucky.Every)
 	table.insert(state.InFlightUntil, endTime)
 
-	if catchInfo then
-		-- Milestone 1 has no inventory; count catches for this session when the boomerang lands.
-		task.delay(math.max(0, endTime - now), function()
-			if player.Parent then
-				local count = player:GetAttribute("SessionCatches")
-				player:SetAttribute("SessionCatches", (if typeof(count) == "number" then count else 0) + 1)
+	if catchInfo and catchInfo.Roll then
+		local pending: PendingReveal = {
+			ThrowId = throwId,
+			Flight = flight,
+			Kind = catchInfo.Kind,
+			Roll = catchInfo.Roll,
+			InFlightIndex = #state.InFlightUntil,
+			Released = false,
+		}
+		pendingReveals[player] = pending
+		task.delay(Config.Reveal.HoldMaxSeconds, function()
+			if pendingReveals[player] == pending then
+				ThrowService.releaseReveal(player)
 			end
 		end)
 	end
@@ -161,6 +197,7 @@ local function onThrowRequest(player: Player, clientThrowId: any, targetPoint: a
 	local result: Types.ThrowResult = {
 		Accepted = true,
 		ClientThrowId = id,
+		ThrowId = throwId,
 		UserId = player.UserId,
 		PlotIndex = plotIndex,
 		Target = target,
@@ -170,14 +207,58 @@ local function onThrowRequest(player: Player, clientThrowId: any, targetPoint: a
 	resultRemote:FireAllClients(result)
 end
 
+-- The thrower closed the reveal: the boomerang returns now and the animal
+-- lands in the backpack when it arrives.
+function ThrowService.releaseReveal(player: Player)
+	local pending = pendingReveals[player]
+	if not pending or pending.Released then
+		return
+	end
+	pending.Released = true
+	pendingReveals[player] = nil
+	local flight = pending.Flight
+	local now = Workspace:GetServerTimeNow()
+	flight.FreezeTime = math.clamp(now - (flight.StartTime + flight.TurnTime), Config.Feel.FreezeFrameSeconds, Config.Reveal.HoldMaxSeconds)
+	local endTime = BoomerangPath.endTime(flight)
+	local state = states[player]
+	if state then
+		state.InFlightUntil = { endTime }
+	end
+	local update: Types.FlightUpdate = { UserId = player.UserId, ThrowId = pending.ThrowId, FreezeTime = flight.FreezeTime }
+	flightUpdateRemote:FireAllClients(update)
+	task.delay(math.max(0, endTime - now), function()
+		if player.Parent then
+			AnimalService.addAnimal(player, pending.Kind, pending.Roll.Size, pending.Roll.Mutation)
+		end
+	end)
+end
+
 function ThrowService.init()
 	resultRemote = Remotes.event("ThrowResult")
+	flightUpdateRemote = Remotes.event("FlightUpdate")
 end
 
 function ThrowService.start()
 	Remotes.event("ThrowRequest").OnServerEvent:Connect(onThrowRequest)
+	Remotes.event("RevealDone").OnServerEvent:Connect(function(player, throwId)
+		local pending = pendingReveals[player]
+		if pending and pending.ThrowId == throwId then
+			ThrowService.releaseReveal(player)
+		end
+	end)
+	-- Leaving mid-reveal still keeps the catch.
+	DataService.onRemoving(function(player)
+		local pending = pendingReveals[player]
+		if pending then
+			pendingReveals[player] = nil
+			AnimalService.addAnimal(player, pending.Kind, pending.Roll.Size, pending.Roll.Mutation)
+		end
+	end)
 	Players.PlayerRemoving:Connect(function(player)
 		states[player] = nil
+		task.defer(function()
+			pendingReveals[player] = nil
+		end)
 	end)
 end
 

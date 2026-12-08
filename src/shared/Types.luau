@@ -116,18 +116,73 @@ export type Flight = {
 	ReturnTime: number,
 }
 
+-- Server -> clients: a held boomerang (catch reveal) now returns.
+export type FlightUpdate = {
+	UserId: number,
+	ThrowId: number,
+	FreezeTime: number,
+}
+
 export type FlightPhase = "Outbound" | "Freeze" | "Return" | "Done"
+
+export type SizeName = "Normal" | "Big" | "Large" | "Huge" | "Giant"
+export type MutationName = "Normal" | "Gold" | "Diamond" | "Rainbow"
+
+-- One size or mutation tier (Config.Sizes / Config.Mutations).
+export type TierDef = {
+	Chance: number, -- base chance before luck (Normal = the rest)
+	Income: number, -- income multiplier
+	Scale: number, -- model scale
+	Word: string, -- shown on eggs, cards and lists ("" for Normal)
+	Color: Color3,
+}
+
+-- One rung of the egg escalation: "[1 in Odds]", optionally a new size word or mutation.
+export type RevealStep = {
+	Odds: number,
+	Size: string?,
+	Mutation: string?,
+}
+
+-- Server-decided outcome of a catch (dice, luck, rolls, escalation).
+export type CatchRoll = {
+	Dice: { number },
+	Luck: number,
+	Size: string,
+	Mutation: string,
+	Steps: { RevealStep },
+	Income: number, -- $/s of the caught animal
+}
 
 export type CatchInfo = {
 	AnimalId: string,
 	Kind: string, -- AnimalDef.Id
 	Elapsed: number, -- seconds after StartTime when the catch happens
+	Roll: CatchRoll?,
+}
+
+-- An animal the player owns. Slot 0 = backpack, 1.. = pen tower cube.
+export type OwnedAnimal = {
+	Id: string,
+	Kind: string,
+	Size: string,
+	Mutation: string,
+	Slot: number,
+}
+
+-- Server -> owner: everything the client shows about the collection.
+export type InventorySnapshot = {
+	Animals: { OwnedAnimal },
+	PenCapacity: number,
+	NextSlotPrice: number?, -- nil = maxed
+	Carrying: string?, -- animal id held in the hands (hotbar)
 }
 
 -- Server -> clients. Rejections go only to the thrower.
 export type ThrowResult = {
 	Accepted: boolean,
 	ClientThrowId: number,
+	ThrowId: number, -- server id (FlightUpdate refers to it)
 	UserId: number,
 	PlotIndex: number,
 	Target: Vector3, -- clamped aim point actually used

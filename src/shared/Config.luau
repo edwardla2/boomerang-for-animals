@@ -718,10 +718,195 @@ Config.Pose = {
 } :: { [string]: { [string]: Vector3 } }
 
 ---------------------------------------------------------------------------
+-- M2: catch & collect (GDD §5, §8, §9; SCOPE §2–§4)
+---------------------------------------------------------------------------
+Config.Data = {
+	StoreName = "PlayerData_v1", -- ProfileStore store (Studio without API access uses a mock)
+	KeyPrefix = "Player_",
+}
+
+Config.Economy = {
+	IncomeTickSeconds = 1, -- server pays pen income this often
+	SellMultiplier = 60, -- an animal sells for this many seconds of its $/s
+	OfflineRate = 0.5, -- share of $/s paid while offline
+	OfflineCapSeconds = 8 * 3600,
+	OfflineMinSeconds = 60, -- shorter absences show no "Welcome back" popup
+	BackpackMax = 60, -- caught animals beyond this are sold automatically
+	StartingCash = 0,
+}
+
+-- Size and mutation rolls. Chance = base chance before luck; Normal takes the rest.
+Config.SizeOrder = { "Normal", "Big", "Large", "Huge", "Giant" } :: { Types.SizeName }
+Config.Sizes = {
+	Normal = { Chance = 0.65, Income = 1, Scale = 1, Word = "", Color = Color3.fromRGB(255, 255, 255) },
+	Big = { Chance = 0.2, Income = 1.25, Scale = 1.15, Word = "BIG", Color = Color3.fromRGB(110, 235, 80) },
+	Large = { Chance = 0.1, Income = 1.5, Scale = 1.3, Word = "LARGE", Color = Color3.fromRGB(80, 160, 255) },
+	Huge = { Chance = 0.045, Income = 3, Scale = 1.7, Word = "HUGE", Color = Color3.fromRGB(185, 90, 255) },
+	Giant = { Chance = 0.005, Income = 10, Scale = 2.3, Word = "GIANT", Color = Color3.fromRGB(255, 205, 40) },
+} :: { [string]: Types.TierDef }
+
+Config.MutationOrder = { "Normal", "Gold", "Diamond", "Rainbow" } :: { Types.MutationName }
+Config.Mutations = {
+	Normal = { Chance = 0.939, Income = 1, Scale = 1, Word = "", Color = Color3.fromRGB(255, 255, 255) },
+	Gold = { Chance = 0.05, Income = 2, Scale = 1, Word = "GOLD", Color = Color3.fromRGB(255, 200, 40) },
+	Diamond = { Chance = 0.01, Income = 4, Scale = 1, Word = "DIAMOND", Color = Color3.fromRGB(110, 235, 255) },
+	Rainbow = { Chance = 0.001, Income = 10, Scale = 1, Word = "RAINBOW", Color = Color3.fromRGB(255, 120, 220) },
+} :: { [string]: Types.TierDef }
+
+-- Luck = product of the dice; every non-Normal chance is multiplied by Luck^Exponent.
+Config.Luck = {
+	DiceCount = 5,
+	Faces = 6,
+	Exponent = 0.3, -- x864 luck -> about x7.6 chance
+	MaxBoostedShare = 0.9, -- boosted non-Normal chances are scaled down to at most this total
+}
+
+-- Thrower-only catch cinematic (flight + dice, egg, hatch + card)
+Config.Reveal = {
+	HoldMaxSeconds = 40, -- server releases the boomerang by itself after this
+	-- Flight + dice
+	FlightSeconds = 4.2, -- slowed outbound flight on the thrower's screen
+	DimTransparency = 0.6, -- black overlay (0 = black, 1 = none)
+	DimSeconds = 0.25,
+	ChaseBack = 7, -- studs behind the boomerang
+	ChaseUp = 2.6,
+	ChaseLookAhead = 10,
+	ChaseFieldOfView = 80,
+	ChaseBlendSeconds = 0.35,
+	VortexTrails = 6, -- white spiral trails round the path
+	VortexRadius = 2.2,
+	VortexSpin = 9, -- radians per second
+	VortexTransparency = 0.25,
+	DiceStartDelay = 0.35,
+	DiceInterval = 0.42, -- between dice tumbling in
+	DiceTumbleSeconds = 0.45,
+	DiceSize = 0.13, -- die edge, fraction of the screen's short side
+	DiceGap = 0.025,
+	DiceRowY = 0.62, -- fraction of screen height
+	DiceColor = Color3.fromRGB(255, 190, 40),
+	DiceDarkColor = Color3.fromRGB(215, 130, 15),
+	PipColor = Color3.fromRGB(90, 45, 10),
+	MultiplierFlySeconds = 0.4,
+	LuckTextHeight = 52, -- px (scaled with the screen)
+	LuckTopScale = 0.1,
+	LuckCountSeconds = 0.25, -- counter roll-up per die
+	LuckColor = Color3.fromRGB(120, 235, 90),
+	TotalSlamSeconds = 0.25,
+	TotalHoldSeconds = 0.6,
+	TotalShrinkSeconds = 0.3,
+	TotalTextHeight = 140,
+	RainbowSpeed = 0.6, -- gradient turns per second
+	ZonePillSeconds = 0.9,
+	ZonePillSize = Vector2.new(260, 46),
+	-- Egg escalation
+	EggHeight = 4.2, -- studs at Normal size
+	EggGrowPerStep = 0.18, -- extra scale per size step
+	EggFirstSeconds = 1.2,
+	EggStepSeconds = 1.5,
+	EggCameraDistance = 13,
+	EggCameraUp = 4,
+	EggPunchStuds = 2.2,
+	EggPunchSeconds = 0.25,
+	EggRayCount = 10,
+	EggRaySpin = 0.6, -- radians per second
+	OddsTextHeight = 64,
+	SizeWordHeight = 56,
+	OddsColors = { -- [1 in N] colour per step (cycles if there are more steps)
+		Color3.fromRGB(255, 255, 255),
+		Color3.fromRGB(80, 170, 255),
+		Color3.fromRGB(185, 90, 255),
+		Color3.fromRGB(255, 205, 40),
+		Color3.fromRGB(255, 90, 90),
+	},
+	-- Hatch + card
+	HatchSeconds = 0.5,
+	ShardCount = 14,
+	TypeCharsPerSecond = 16,
+	NameTextHeight = 72,
+	RarityTextHeight = 40,
+	IncomeTextHeight = 48,
+	CardSizeWordHeight = 90,
+	ConfettiCount = 60,
+	ConfettiColors = {
+		Color3.fromRGB(255, 220, 60),
+		Color3.fromRGB(255, 160, 40),
+		Color3.fromRGB(255, 240, 140),
+	},
+	ContinueText = "TAP TO CONTINUE",
+	ContinueDelay = 0.6, -- before a tap can close the card
+	RarityWordColors = {
+		Common = Color3.fromRGB(220, 220, 220),
+		Uncommon = Color3.fromRGB(110, 235, 80),
+	} :: { [string]: Color3 }, -- Rare+ use UIStyle.RarityColors
+	ReturnSwoopSeconds = 0.6,
+	IncomeColor = Color3.fromRGB(110, 235, 80),
+}
+
+-- Lattice pen tower (behind the throwing platform) + capacity sign
+Config.Pen = {
+	StartCapacity = 6,
+	MaxCapacity = 24,
+	SlotPriceBase = 500, -- next cube costs SlotPriceBase * SlotPriceGrowth^(cubes bought)
+	SlotPriceGrowth = 1.6,
+	CubeSize = 7, -- studs, one open cube per animal
+	Columns = 3, -- cubes per row; the tower grows upward
+	Depth = 2, -- rows front-to-back
+	BeamThickness = 0.5,
+	BeamColor = Color3.fromRGB(235, 215, 160),
+	BeamAccent = Color3.fromRGB(240, 150, 60),
+	FloorColor = Color3.fromRGB(80, 200, 120),
+	AnimalFit = 0.72, -- an animal (at its size scale) fills at most this much of a cube
+	LabelHeight = 30, -- px of the floating $/s label
+	LabelColor = Color3.fromRGB(110, 235, 80),
+	PlacePromptDistance = 14,
+	SignSize = Vector3.new(11, 7, 1),
+	SignColor = Color3.fromRGB(150, 95, 50),
+	SignBoardColor = Color3.fromRGB(230, 170, 60),
+	PenFullText = "Pen full!",
+}
+
+-- Bottom-centre hotbar: slot 1 = boomerang, then carried animals
+Config.Hotbar = {
+	AnimalSlots = 3,
+	SlotSize = 64, -- px (scaled with the screen)
+	SlotGap = 8,
+	BottomMargin = 10,
+	SlotColor = Color3.fromRGB(30, 30, 40),
+	SelectedColor = Color3.fromRGB(110, 235, 80),
+	Keys = { Enum.KeyCode.One, Enum.KeyCode.Two, Enum.KeyCode.Three, Enum.KeyCode.Four },
+	CarryOffset = CFrame.new(0, 0.6, -1.6), -- carried animal, relative to the character root (front, chest high)
+}
+
+-- "My Animals" panel (right side)
+Config.AnimalsPanel = {
+	WidthScale = 0.36, -- of the screen width
+	MinWidth = 300,
+	MaxWidth = 430,
+	PhoneWidthScale = 0.48, -- touch devices
+	HeaderColor = Color3.fromRGB(255, 205, 40),
+	HeaderColor2 = Color3.fromRGB(245, 160, 20),
+	BodyColor = Color3.fromRGB(28, 26, 38),
+	CardColor = Color3.fromRGB(18, 16, 26),
+	CardHeight = 104,
+	TabColor = Color3.fromRGB(60, 140, 255),
+	CloseColor = Color3.fromRGB(230, 50, 50),
+	SlideSeconds = 0.25,
+}
+
+-- Floating banners ("Pen full!", "Welcome back!")
+Config.Notice = {
+	Seconds = 1.6,
+	Size = Vector2.new(380, 56),
+	Color = Color3.fromRGB(215, 35, 45),
+	WelcomeColor = Color3.fromRGB(45, 170, 60),
+}
+
+---------------------------------------------------------------------------
 -- Debug
 ---------------------------------------------------------------------------
 Config.Debug = {
 	LogThrows = true, -- print own throw results on the client (turn off before launch)
+	StudioHooks = true, -- expose server services on _G in Studio for command-bar tests
 }
 
 return Config

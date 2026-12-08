@@ -32,6 +32,10 @@ function PlotService.getOwner(plotIndex: number): Player?
 	return owners[plotIndex]
 end
 
+function PlotService.getPlotParts(plotIndex: number): WorldBuilder.PlotParts?
+	return plots[plotIndex]
+end
+
 function PlotService.onAssigned(callback: (Player, number) -> ())
 	table.insert(assignedListeners, callback)
 end

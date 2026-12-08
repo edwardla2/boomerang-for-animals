@@ -6,7 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Remotes = require(ReplicatedStorage.Shared.Remotes)
 
 local Services = script.Parent.Services
-local ORDER = { "PlotService", "LaneService", "ThrowModeService", "ThrowService" }
+local ORDER = { "PlotService", "DataService", "LaneService", "ThrowModeService", "AnimalService", "ThrowService" }
 
 Remotes.init()
 
