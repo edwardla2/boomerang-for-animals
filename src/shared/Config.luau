@@ -56,6 +56,7 @@ Config.WorldStyle = {
 	PenFenceColor = Color3.fromRGB(235, 60, 60),
 	PenFenceHeight = 2.5,
 	PenFenceThickness = 1,
+	PenGateWidth = 10, -- opening in the pen's front fence (toward the platform)
 	-- Zone ground banner: a flat strip lying across each band's start edge with the
 	-- zone name on it (on the ground, so it never collides with HUD elements)
 	BannerSize = Vector3.new(88, 0.2, 9), -- X across the field, Z into the band (zone 1)
@@ -780,7 +781,8 @@ Config.Reveal = {
 	DiceStartDelay = 0.35,
 	DiceInterval = 0.42, -- between dice tumbling in
 	DiceTumbleSeconds = 0.45,
-	DiceSize = 0.13, -- die edge, fraction of the screen's short side
+	DiceSize = 0.15, -- die frame edge, fraction of the screen's short side
+	DiceCameraDistance = 5.4, -- viewport camera distance (smaller = die fills more of its frame)
 	DiceGap = 0.025,
 	DiceRowY = 0.62, -- fraction of screen height
 	DiceColor = Color3.fromRGB(255, 190, 40),
@@ -794,23 +796,38 @@ Config.Reveal = {
 	TotalSlamSeconds = 0.25,
 	TotalHoldSeconds = 0.6,
 	TotalShrinkSeconds = 0.3,
-	TotalTextHeight = 140,
+	TotalTextHeight = 250, -- the rainbow total slam, mid-screen
 	RainbowSpeed = 0.6, -- gradient turns per second
 	ZonePillSeconds = 0.9,
 	ZonePillSize = Vector2.new(260, 46),
+	ZonePillY = 0.3, -- fraction of screen height (centre)
+	ZonePillColor = Color3.fromRGB(20, 20, 30),
+	ZonePillTransparency = 0.4,
+	HideGuis = { "Hud", "Collection", "ThrowMode" }, -- ScreenGuis hidden during the reveal
 	-- Egg escalation
 	EggHeight = 4.2, -- studs at Normal size
 	EggGrowPerStep = 0.18, -- extra scale per size step
 	EggFirstSeconds = 1.2,
 	EggStepSeconds = 1.5,
-	EggCameraDistance = 13,
-	EggCameraUp = 4,
+	EggFieldOfView = 50,
+	FocusFill = 0.42, -- egg / animal height as a fraction of the screen height
+	FocusCentre = 0.4, -- look point up the subject (lower = subject sits higher on screen)
+	EggGrowFollow = 0.35, -- how much the camera backs off as the egg grows (0 = not at all)
+	EggCameraUpRatio = 0.35, -- camera height above the subject centre, x subject height
+	CardMinFocus = 3, -- studs: small animals are framed as if at least this tall
 	EggPunchStuds = 2.2,
 	EggPunchSeconds = 0.25,
 	EggRayCount = 10,
+	EggVoxelLayers = 13, -- voxel rows in the egg shell
+	EggAccent = Color3.fromRGB(255, 215, 60), -- spots on the egg
+	ShardShare = 0.35, -- share of egg voxels that fly off on hatch (the rest vanish)
+	StepPopSeconds = 0.3, -- [1 in N] / size word pop on each step
+	StepPopScale = 1.35,
 	EggRaySpin = 0.6, -- radians per second
-	OddsTextHeight = 64,
-	SizeWordHeight = 56,
+	EggRayWidth = 0.14, -- ray thickness, fraction of the ray billboard
+	EggRayTransparency = 0.15, -- at the ray centre
+	OddsTextHeight = 80,
+	SizeWordHeight = 70,
 	OddsColors = { -- [1 in N] colour per step (cycles if there are more steps)
 		Color3.fromRGB(255, 255, 255),
 		Color3.fromRGB(80, 170, 255),
@@ -826,7 +843,9 @@ Config.Reveal = {
 	RarityTextHeight = 40,
 	IncomeTextHeight = 48,
 	CardSizeWordHeight = 90,
-	ConfettiCount = 60,
+	ConfettiCount = 70,
+	ConfettiMin = 12, -- px square size
+	ConfettiMax = 22,
 	ConfettiColors = {
 		Color3.fromRGB(255, 220, 60),
 		Color3.fromRGB(255, 160, 40),
@@ -856,7 +875,7 @@ Config.Pen = {
 	BeamAccent = Color3.fromRGB(240, 150, 60),
 	FloorColor = Color3.fromRGB(80, 200, 120),
 	AnimalFit = 0.72, -- an animal (at its size scale) fills at most this much of a cube
-	LabelHeight = 30, -- px of the floating $/s label
+	LabelHeight = 40, -- px of the floating $/s label
 	LabelColor = Color3.fromRGB(110, 235, 80),
 	PlacePromptDistance = 14,
 	SignSize = Vector3.new(11, 7, 1),
@@ -906,7 +925,6 @@ Config.Notice = {
 ---------------------------------------------------------------------------
 Config.Debug = {
 	LogThrows = true, -- print own throw results on the client (turn off before launch)
-	StudioHooks = true, -- expose server services on _G in Studio for command-bar tests
 }
 
 return Config

@@ -196,10 +196,14 @@ local function buildPen(origin: Vector3, parent: Instance): BasePart
 	local hx, hz = w.PenSize.X / 2, w.PenSize.Z / 2
 	local fences = {
 		{ Vector3.new(w.PenSize.X, h, t), Vector3.new(0, 0, -hz) },
-		{ Vector3.new(w.PenSize.X, h, t), Vector3.new(0, 0, hz) },
 		{ Vector3.new(t, h, w.PenSize.Z), Vector3.new(-hx, 0, 0) },
 		{ Vector3.new(t, h, w.PenSize.Z), Vector3.new(hx, 0, 0) },
 	}
+	-- Front fence (toward the platform) with a gate gap in the middle so you can walk in.
+	local side = (w.PenSize.X - s.PenGateWidth) / 2
+	for _, sign in { -1, 1 } do
+		table.insert(fences, { Vector3.new(side, h, t), Vector3.new(sign * (s.PenGateWidth / 2 + side / 2), 0, hz) })
+	end
 	for _, f in fences do
 		part({
 			Name = "Fence",

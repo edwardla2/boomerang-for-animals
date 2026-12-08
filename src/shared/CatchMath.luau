@@ -169,7 +169,11 @@ function CatchMath.short(n: number): string
 		i += 1
 	end
 	if i == 1 then
-		return sign .. tostring(math.floor(n + 0.5))
+		-- Small incomes keep one decimal ($2.5/s, not $3/s).
+		if n < 10 and n ~= math.floor(n) then
+			return sign .. (string.format("%.1f", math.floor(n * 10) / 10):gsub("%.0$", ""))
+		end
+		return sign .. tostring(math.floor(n))
 	end
 	local text = if n >= 100 then string.format("%d", math.floor(n)) else string.format("%.1f", math.floor(n * 10) / 10)
 	text = text:gsub("%.0$", "")

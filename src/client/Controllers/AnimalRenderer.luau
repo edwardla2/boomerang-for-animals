@@ -346,6 +346,14 @@ local function render(dt: number)
 	updateTags(dt)
 end
 
+-- The catch reveal hides the field animals (and their tags) so nothing walks
+-- through the egg / card shot. Models keep updating while hidden.
+function AnimalRenderer.setHidden(hidden: boolean)
+	if container then
+		container.Parent = if hidden then nil else Workspace
+	end
+end
+
 function AnimalRenderer.start()
 	local f = Instance.new("Folder")
 	f.Name = "ClientAnimals"

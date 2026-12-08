@@ -26,7 +26,8 @@ local CollectionUI = {}
 local localPlayer = Players.LocalPlayer
 local H = Config.Hotbar
 local P = Config.AnimalsPanel
-local snapshot: Types.InventorySnapshot = { Animals = {}, PenCapacity = Config.Pen.StartCapacity, NextSlotPrice = nil, Carrying = nil }
+local snapshot: Types.InventorySnapshot =
+	{ Animals = {}, PenCapacity = Config.Pen.StartCapacity, NextSlotPrice = nil, Carrying = nil }
 local actionRemote: RemoteEvent
 
 local gui: ScreenGui
@@ -195,7 +196,10 @@ local function rebuildHotbar()
 		vp.Size = UDim2.fromScale(0.9, 0.9)
 		vp.Position = UDim2.fromScale(0.05, 0.02)
 		vp.Parent = b
-		local price = UIStyle.label("$" .. CatchMath.short(CatchMath.income(a.Kind, a.Size, a.Mutation)) .. "/s", { Color = Config.Reveal.IncomeColor })
+		local price = UIStyle.label(
+			"$" .. CatchMath.short(CatchMath.income(a.Kind, a.Size, a.Mutation)) .. "/s",
+			{ Color = Config.Reveal.IncomeColor }
+		)
 		price.Size = UDim2.new(1, -4, 0.3, 0)
 		price.Position = UDim2.new(0, 2, 0.7, 0)
 		price.ZIndex = 3
@@ -259,7 +263,10 @@ local function card(a: Types.OwnedAnimal, order: number, onPlot: boolean)
 	sz.Position = UDim2.new(x, 0, 0.5, 0)
 	sz.TextXAlignment = Enum.TextXAlignment.Left
 	sz.Parent = c
-	local inc = UIStyle.label("$" .. CatchMath.short(CatchMath.income(a.Kind, a.Size, a.Mutation)) .. "/s", { Color = Config.Reveal.IncomeColor })
+	local inc = UIStyle.label(
+		"$" .. CatchMath.short(CatchMath.income(a.Kind, a.Size, a.Mutation)) .. "/s",
+		{ Color = Config.Reveal.IncomeColor }
+	)
 	inc.Size = UDim2.new(0.36, 0, 0.22, 0)
 	inc.Position = UDim2.new(x, 0, 0.7, 0)
 	inc.TextXAlignment = Enum.TextXAlignment.Left
@@ -325,8 +332,16 @@ local function setPanelOpen(open: boolean)
 	local w = panelWidth()
 	panel.Size = UDim2.new(0, w, 0.86, 0)
 	local info = TweenInfo.new(P.SlideSeconds, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-	TweenService:Create(panel, info, { Position = if open then UDim2.new(1, -8, 0.07, 0) else UDim2.new(1, w + 40, 0.07, 0) }):Play()
+	TweenService
+		:Create(panel, info, { Position = if open then UDim2.new(1, -8, 0.07, 0) else UDim2.new(1, w + 40, 0.07, 0) })
+		:Play()
 	tab.Visible = not open
+	-- The panel covers the top-right Lucky Throw badge; hide it rather than clip it.
+	local hud = localPlayer.PlayerGui:FindFirstChild("Hud")
+	local lucky = hud and hud:FindFirstChild("LuckyThrow", true)
+	if lucky and lucky:IsA("GuiObject") then
+		lucky.Visible = not open
+	end
 	if open then
 		rebuildPanel()
 	end
@@ -455,6 +470,8 @@ function CollectionUI.start()
 	gui = Instance.new("ScreenGui")
 	gui.Name = "Collection"
 	gui.ResetOnSpawn = false
+	-- Children draw over their parents (the panel's cards sit on a ZIndex-2 panel).
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.DisplayOrder = 5
 	gui.Parent = localPlayer:WaitForChild("PlayerGui")
 

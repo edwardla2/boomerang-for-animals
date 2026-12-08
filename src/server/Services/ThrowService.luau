@@ -218,13 +218,18 @@ function ThrowService.releaseReveal(player: Player)
 	pendingReveals[player] = nil
 	local flight = pending.Flight
 	local now = Workspace:GetServerTimeNow()
-	flight.FreezeTime = math.clamp(now - (flight.StartTime + flight.TurnTime), Config.Feel.FreezeFrameSeconds, Config.Reveal.HoldMaxSeconds)
+	flight.FreezeTime = math.clamp(
+		now - (flight.StartTime + flight.TurnTime),
+		Config.Feel.FreezeFrameSeconds,
+		Config.Reveal.HoldMaxSeconds
+	)
 	local endTime = BoomerangPath.endTime(flight)
 	local state = states[player]
 	if state then
 		state.InFlightUntil = { endTime }
 	end
-	local update: Types.FlightUpdate = { UserId = player.UserId, ThrowId = pending.ThrowId, FreezeTime = flight.FreezeTime }
+	local update: Types.FlightUpdate =
+		{ UserId = player.UserId, ThrowId = pending.ThrowId, FreezeTime = flight.FreezeTime }
 	flightUpdateRemote:FireAllClients(update)
 	task.delay(math.max(0, endTime - now), function()
 		if player.Parent then
