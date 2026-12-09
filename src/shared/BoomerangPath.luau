@@ -93,7 +93,10 @@ function BoomerangPath.withCatch(flight: Flight, catchElapsed: number): Flight
 		TurnTime = turnTime,
 		TurnPoint = turnPoint,
 		FreezeTime = Config.Feel.FreezeFrameSeconds,
-		ReturnTime = BoomerangPath.legTime(returnDistance) * Config.Throw.CarryReturnTimeMultiplier,
+		ReturnTime = math.max(
+			BoomerangPath.legTime(returnDistance) * Config.Throw.CarryReturnTimeMultiplier,
+			Config.Throw.CarryReturnMinSeconds
+		),
 	}
 end
 

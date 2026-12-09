@@ -36,6 +36,7 @@ local RevealController = {}
 local R = Config.Reveal
 local L = Config.RevealLook
 local P = Config.RevealPacing
+local Ret = Config.Return
 local localPlayer = Players.LocalPlayer
 
 local phase: Phase = "Idle"
@@ -57,6 +58,7 @@ local diceRow: { Model } = {}
 local shell: Model? = nil
 local pace: { [string]: number } = P.Tiers.Rare
 local calloutSide = 0
+local landedAt: number? = nil
 local pill: TextLabel
 local cardFrame: Frame
 local world: Folder
@@ -925,6 +927,7 @@ local function finish()
 	oddsScreen.Visible = false
 	sizeScreen.Visible = false
 	AnimalRenderer.setHidden(false)
+	landedAt = nil
 	setPhase("Return")
 end
 
@@ -1114,6 +1117,26 @@ local function updateEggCamera(now: number, backFromShoulder: boolean)
 	end
 end
 
+local function endReveal()
+	phase = "Idle"
+	gui.Enabled = false
+	RevealOcclusion.clear()
+	clearWorld()
+	confetti = {}
+	hideHud(false)
+	landedAt = nil
+end
+
+-- The local catch landed in the hand: the HUD comes back (so the hotbar pop is
+-- seen) and the camera settles from the wide view into the throw camera.
+function RevealController.landed()
+	if phase ~= "Return" or landedAt then
+		return
+	end
+	landedAt = os.clock()
+	hideHud(false)
+end
+
 local function update(dt: number)
 	if phase == "Idle" then
 		return
@@ -1189,22 +1212,36 @@ local function update(dt: number)
 			c.Frame.Rotation += c.Spin * dt
 		end
 	elseif phase == "Return" then
-		local t = (now - phaseStart) / R.ReturnSwoopSeconds
+		-- Wide over-the-shoulder view while the boomerang carries the animal
+		-- home; once it lands (or after MaxHoldSeconds) settle into the throw camera.
 		local index = localPlayer:GetAttribute("PlotIndex")
-		if cam and typeof(index) == "number" then
-			local to = ThrowModeController.shoulderCFrame(index)
-			cam.CFrame = (lastCamera or to):Lerp(to, smooth(t))
-			cam.FieldOfView = cam.FieldOfView
-				+ (ThrowModeController.framing().FieldOfView - cam.FieldOfView) * smooth(t)
-		end
-		if t >= 1 then
-			phase = "Idle"
-			gui.Enabled = false
-			RevealOcclusion.clear()
-			clearWorld()
-			confetti = {}
-			hideHud(false)
+		if not (cam and typeof(index) == "number") then
+			endReveal()
 			return
+		end
+		local shoulder = ThrowModeController.shoulderCFrame(index)
+		local baseFov = ThrowModeController.framing().FieldOfView
+		local wideFov = baseFov + Ret.WideFovAdd
+		local focus = shoulder.Position + shoulder.LookVector * Ret.FocusAhead
+		local wide =
+			CFrame.lookAt(shoulder.Position - shoulder.LookVector * Ret.WideBack + Vector3.new(0, Ret.WideUp, 0), focus)
+		local t = now - phaseStart
+		if not landedAt and t >= Ret.MaxHoldSeconds then
+			RevealController.landed()
+		end
+		local landed = landedAt
+		if not landed then
+			local a = smooth(t / Ret.SwoopSeconds)
+			cam.CFrame = (lastCamera or wide):Lerp(wide, a)
+			cam.FieldOfView = cam.FieldOfView + (wideFov - cam.FieldOfView) * a
+		else
+			local s = smooth((now - landed) / Ret.SettleSeconds)
+			cam.CFrame = wide:Lerp(shoulder, s)
+			cam.FieldOfView = wideFov + (baseFov - wideFov) * s
+			if s >= 1 then
+				endReveal()
+				return
+			end
 		end
 	end
 	if cam then

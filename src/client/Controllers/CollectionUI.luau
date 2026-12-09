@@ -37,6 +37,8 @@ local panelOpen = false
 local list: ScrollingFrame
 local tab: TextButton
 local hotbarIds: { string } = {}
+local knownIds: { [string]: boolean }? = nil -- nil until the first snapshot
+local popIds: { [string]: boolean } = {} -- just caught: shown first with a bounce
 
 local function act(action: string, id: string?)
 	actionRemote:FireServer(action, id)
@@ -185,6 +187,9 @@ local function rebuildHotbar()
 		if (x.Id == snapshot.Carrying) ~= (y.Id == snapshot.Carrying) then
 			return x.Id == snapshot.Carrying
 		end
+		if (popIds[x.Id] == true) ~= (popIds[y.Id] == true) then
+			return popIds[x.Id] == true
+		end
 		return CatchMath.income(x.Kind, x.Size, x.Mutation) > CatchMath.income(y.Kind, y.Size, y.Mutation)
 	end)
 	hotbarIds = {}
@@ -207,7 +212,26 @@ local function rebuildHotbar()
 		b.Activated:Connect(function()
 			act(if a.Id == snapshot.Carrying then "Uncarry" else "Carry", a.Id)
 		end)
+		if popIds[a.Id] then
+			-- Just caught: the slot bounces in and its outline flashes.
+			local ret = Config.Return
+			local scale = Instance.new("UIScale")
+			scale.Scale = ret.HotbarPopFrom
+			scale.Parent = b
+			TweenService:Create(
+				scale,
+				TweenInfo.new(ret.HotbarPopSeconds, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+				{ Scale = 1 }
+			):Play()
+			local outline = b:FindFirstChildWhichIsA("UIStroke")
+			if outline then
+				local normal = outline.Color
+				outline.Color = ret.HotbarFlashColor
+				TweenService:Create(outline, TweenInfo.new(ret.HotbarPopSeconds * 2), { Color = normal }):Play()
+			end
+		end
 	end
+	popIds = {}
 end
 
 ---------------------------------------------------------------------------
@@ -455,6 +479,16 @@ end
 
 local function onInventory(snap: Types.InventorySnapshot)
 	snapshot = snap
+	-- Animals that weren't there before (and are in the backpack) just landed.
+	local known = knownIds
+	local now: { [string]: boolean } = {}
+	for _, a in snap.Animals do
+		now[a.Id] = true
+		if known and not known[a.Id] and a.Slot == 0 then
+			popIds[a.Id] = true
+		end
+	end
+	knownIds = now
 	rebuildHotbar()
 	if panelOpen then
 		rebuildPanel()

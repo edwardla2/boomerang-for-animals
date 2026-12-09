@@ -345,7 +345,8 @@ Config.Throw = {
 	OutboundTimeMax = 0.8, -- flight time to a target at Aim.MaxDistance (cap for far throws)
 	OutboundEasePower = 1.6, -- >1 = fast release, slowing as it reaches the target
 	ReturnTimeMultiplier = 1.0, -- empty return vs. outbound time for the same distance
-	CarryReturnTimeMultiplier = 1.15, -- carrying an animal comes back a little heavier
+	CarryReturnTimeMultiplier = 1.8, -- carrying an animal comes back heavier (and slow enough to see it)
+	CarryReturnMinSeconds = 1.1, -- a carried return never takes less than this
 	CurveWidthRatio = 0.22, -- sideways bulge as a fraction of flight distance
 	CurveWidthMin = 3,
 	CurveWidthMax = 16,
@@ -888,7 +889,6 @@ Config.Reveal = {
 		Common = Color3.fromRGB(220, 220, 220),
 		Uncommon = Color3.fromRGB(110, 235, 80),
 	} :: { [string]: Color3 }, -- Rare+ use UIStyle.RarityColors
-	ReturnSwoopSeconds = 0.6,
 	IncomeColor = Color3.fromRGB(110, 235, 80),
 }
 
@@ -994,6 +994,28 @@ Config.RevealLook = {
 	CalloutX = { 0.24, 0.76 }, -- alternating sides, fraction of the screen width
 	CalloutY = 0.42,
 	CalloutTilt = 12, -- degrees
+}
+
+-- The visible return (polish step 4): after the card the camera pulls back over
+-- the shoulder and holds a wide view while the boomerang carries the animal
+-- home; it lands in the hand with a small flash and the animal pops into the hotbar.
+Config.Return = {
+	SwoopSeconds = 0.55, -- card -> wide view
+	WideBack = 9, -- studs further back than the throw-mode camera
+	WideUp = 4, -- and higher
+	WideFovAdd = 10, -- degrees wider
+	FocusAhead = 28, -- studs: the wide view looks at this point down the throw camera's line
+	MaxHoldSeconds = 5, -- give up waiting for the landing after this
+	SettleSeconds = 0.45, -- wide view -> normal throw-mode camera after the landing
+	LandFlashColor = Color3.fromRGB(255, 245, 200),
+	LandFlashSize = 3.2, -- studs, the flash ball's final size
+	LandFlashSeconds = 0.3,
+	LandLightBrightness = 5,
+	LandShakeMagnitude = 0.12,
+	LandShakeSeconds = 0.18,
+	HotbarPopFrom = 0.2, -- new hotbar slot scale at the start of its bounce
+	HotbarPopSeconds = 0.45,
+	HotbarFlashColor = Color3.fromRGB(255, 235, 120), -- the new slot's outline flashes this colour
 }
 
 Config.Pen = {

@@ -24,7 +24,12 @@ The user playtested M2: every system works, but it looks like a prototype. Compa
   - Vortex: 5 spiral Beams from the boomerang back past the camera, on top of the trails; the chase camera banks ±7° and kicks its FOV at the start.
   - Egg: stripes (rows 3–4, 8–9) in the second zone colour, which take the size colour as it climbs; accent spots; stud texture on every exposed top face (106 of 366 voxels). Side callouts `BIG!` / `LARGE!` / `HUGE!` / `GOLD!` slam in on alternating sides on each step.
   - Not yet seen on screen: the look of the dice, shell, beams and callouts. Needs a real catch in a playtest.
-- [ ] 4. Visible return: the boomerang carries the animal home, it lands in the hand, the animal pops into the hotbar
+- [x] 4. Visible return (`Config.Return`; no screenshot, capture still hangs):
+  - After the card the camera swoops (0.55s) to a wide view 9 studs further back and 4 higher than the throw camera (FOV +10). It holds until the boomerang lands, then settles into the throw camera in 0.45s. Fallback: it stops waiting after 5s.
+  - The carried return is slower so the animal is readable under the boomerang: `Throw.CarryReturnTimeMultiplier` 1.15 → 1.8, plus `CarryReturnMinSeconds` 1.1. It now takes 1.1–1.44s (was 0.4–0.9s); empty returns are unchanged.
+  - Landing: `CatchFX.land` makes a glowing flash ball and a point light in the hand, with a tiny shake. The HUD comes back at the landing, so the hotbar pop is visible.
+  - Hotbar: a newly caught backpack animal takes the first animal slot and bounces in (scale 0.2 → 1, Back easing) with its outline flashing yellow. After that, the usual order applies (carried first, then by income).
+  - Checked with scripts. Not checked: a real catch end to end (needs a live throw that hits a moving animal).
 - [ ] 5. Pen tower + plot decoration, red fence removed
 - [ ] 6. UI fixes: plot name vs RANGE bar, custom Place prompt, no dark MEADOW strip
 

@@ -17,6 +17,7 @@ local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -120,6 +121,37 @@ function CatchFX.release()
 	local camera = Workspace.CurrentCamera
 	releaseBurst.Center = if camera then camera.ViewportSize / 2 else Vector2.zero
 	releaseBurst.Start = os.clock()
+end
+
+-- The local player's boomerang landed back in the hand carrying an animal:
+-- a small glowing flash ball and light at `worldPosition`, and a tiny shake.
+function CatchFX.land(worldPosition: Vector3)
+	local ret = Config.Return
+	local ball = Instance.new("Part")
+	ball.Shape = Enum.PartType.Ball
+	ball.Material = Enum.Material.Neon
+	ball.Color = ret.LandFlashColor
+	ball.Size = Vector3.one * 0.4
+	ball.CFrame = CFrame.new(worldPosition)
+	ball.Transparency = 0.1
+	ball.Anchored = true
+	ball.CanCollide = false
+	ball.CanQuery = false
+	ball.CanTouch = false
+	ball.CastShadow = false
+	local light = Instance.new("PointLight")
+	light.Color = ret.LandFlashColor
+	light.Brightness = ret.LandLightBrightness
+	light.Range = ret.LandFlashSize * 3
+	light.Parent = ball
+	ball.Parent = Workspace
+	local info = TweenInfo.new(ret.LandFlashSeconds, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+	TweenService:Create(ball, info, { Size = Vector3.one * ret.LandFlashSize, Transparency = 1 }):Play()
+	TweenService:Create(light, info, { Brightness = 0 }):Play()
+	task.delay(ret.LandFlashSeconds + 0.05, function()
+		ball:Destroy()
+	end)
+	CatchFX.shake(ret.LandShakeMagnitude, ret.LandShakeSeconds)
 end
 
 -- The local player's boomerang grabbed an animal at `worldPosition`.

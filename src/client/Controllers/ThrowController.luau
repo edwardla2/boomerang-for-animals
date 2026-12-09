@@ -341,6 +341,11 @@ local function render()
 			pos = if throw.CineHit then flight.TurnPoint else pos
 		end
 		if phase == "Done" then
+			if throw.Thrower == localPlayer and throw.Carried then
+				-- Our catch is home: flash in the hand, and the reveal camera settles.
+				CatchFX.land(pos)
+				RevealController.landed()
+			end
 			destroyThrow(throw)
 			continue
 		end
