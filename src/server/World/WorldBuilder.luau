@@ -3,6 +3,7 @@
 -- ground, and per plot a throwing platform, a pen and a wide field of zone bands.
 
 local Lighting = game:GetService("Lighting")
+local CollectionService = game:GetService("CollectionService")
 local Workspace = game:GetService("Workspace")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -10,6 +11,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Layout = require(ReplicatedStorage.Shared.Layout)
 local UIStyle = require(ReplicatedStorage.Shared.UIStyle)
 local CanyonBuilder = require(script.Parent.CanyonBuilder)
+local PlotDecor = require(script.Parent.PlotDecor)
 
 local WorldBuilder = {}
 
@@ -41,6 +43,12 @@ local function part(props: { [string]: any }): Part
 	studs.Transparency = s.StudTransparency
 	studs.Parent = p
 	return p
+end
+
+-- Registers a world label with the client's overlap resolver (WorldLabels).
+local function tagLabel(gui: LayerCollector, kind: string)
+	gui:SetAttribute("LabelKind", kind)
+	CollectionService:AddTag(gui, Config.WorldLabels.Tag)
 end
 
 local function fieldDepth(): number
@@ -119,15 +127,10 @@ local function buildField(plotIndex: number, parent: Instance)
 			end
 		end
 
-		-- Ground banner across the band's start edge: a dark strip with a black
-		-- edge and the zone name in its colour, readable from the throwing spot.
+		-- Zone name lying on the grass across the band's start edge: big outlined
+		-- text in the zone colour on an invisible carrier part (no dark strip).
 		local size = Vector3.new(s.BannerSize.X, s.BannerSize.Y, s.BannerDepths[zoneIndex] or s.BannerSize.Z)
 		local center = origin + Vector3.new(0, s.BannerLift, z0 + size.Z / 2)
-		local edge = Instance.new("Part")
-		edge.Name = "BannerEdge"
-		edge.Size = size + Vector3.new(s.BannerBorder * 2, 0, s.BannerBorder * 2)
-		edge.CFrame = CFrame.new(center)
-		edge.Color = Config.UIStyle.OutlineColor
 		local banner = Instance.new("Part")
 		banner.Name = "Banner"
 		-- A Top-face SurfaceGui lays its text along the part's Z axis, so the strip is
@@ -135,8 +138,8 @@ local function buildField(plotIndex: number, parent: Instance)
 		-- with its top pointing away from the platform (+Z).
 		banner.Size = Vector3.new(size.Z, size.Y, size.X)
 		banner.CFrame = CFrame.new(center + Vector3.new(0, 0.01, 0)) * CFrame.Angles(0, math.pi / 2, 0)
-		banner.Color = s.BannerColor
-		for _, p in { edge, banner } do
+		banner.Transparency = 1
+		for _, p in { banner } do
 			p.Material = Enum.Material.SmoothPlastic
 			p.Anchored = true
 			p.CanCollide = false
@@ -157,6 +160,7 @@ local function buildField(plotIndex: number, parent: Instance)
 		label.Position = UDim2.fromScale(0.5, 0.5)
 		label.Size = UDim2.fromScale(0.95, s.BannerTextFill)
 		label.Parent = gui
+		tagLabel(gui, "Zone")
 	end
 
 	-- Lead-in strip between the platform and the first band.
@@ -244,28 +248,6 @@ local function buildPen(origin: Vector3, parent: Instance): BasePart
 		Color = s.PenFloorColor,
 		Parent = parent,
 	})
-	local h, t = s.PenFenceHeight, s.PenFenceThickness
-	local fenceY = w.GroundY + h / 2
-	local hx, hz = w.PenSize.X / 2, w.PenSize.Z / 2
-	local fences = {
-		{ Vector3.new(w.PenSize.X, h, t), Vector3.new(0, 0, -hz) },
-		{ Vector3.new(t, h, w.PenSize.Z), Vector3.new(-hx, 0, 0) },
-		{ Vector3.new(t, h, w.PenSize.Z), Vector3.new(hx, 0, 0) },
-	}
-	-- Front fence (toward the platform) with a gate gap in the middle so you can walk in.
-	local side = (w.PenSize.X - s.PenGateWidth) / 2
-	for _, sign in { -1, 1 } do
-		table.insert(fences, { Vector3.new(side, h, t), Vector3.new(sign * (s.PenGateWidth / 2 + side / 2), 0, hz) })
-	end
-	for _, f in fences do
-		part({
-			Name = "Fence",
-			Size = f[1],
-			Position = Vector3.new(origin.X, fenceY, centerZ) + f[2],
-			Color = s.PenFenceColor,
-			Parent = parent,
-		})
-	end
 	return floor
 end
 
@@ -317,6 +299,7 @@ local function buildThrowSpot(plotIndex: number, parent: Instance)
 	billboard.LightInfluence = 0
 	billboard.Parent = anchor
 	UIStyle.worldText(tm.SpotLabelText, tm.SpotRingColor, tm.SpotLabelSize.Y.Offset).Parent = billboard
+	tagLabel(billboard, "Spot")
 end
 
 local function buildPlot(plotIndex: number, parent: Instance): PlotParts
@@ -335,6 +318,7 @@ local function buildPlot(plotIndex: number, parent: Instance): PlotParts
 	})
 
 	local penFloor = buildPen(origin, model)
+	PlotDecor.build(penFloor, platform, model)
 	buildThrowSpot(plotIndex, model)
 
 	-- Where characters appear: above the platform, facing the field (+Z).
@@ -346,11 +330,39 @@ local function buildPlot(plotIndex: number, parent: Instance): PlotParts
 	field.Parent = model
 	buildField(plotIndex, field)
 
-	-- Owner name floating over the pen.
+	-- Entrance sign at the pen's front edge beside the path, with the owner's
+	-- name floating just above it (only up close; hidden in throw mode).
+	local signX = origin.X + s.OwnerSignSide
+	local signZ = penFloor.Position.Z + penFloor.Size.Z / 2 - 1
+	local board = s.OwnerSignBoard
+	local boardY = w.GroundY + s.OwnerSignPostHeight + board.Y / 2
+	for _, dx in { -board.X / 2 + 0.6, board.X / 2 - 0.6 } do
+		part({
+			Name = "OwnerSignPost",
+			Size = Vector3.new(0.6, s.OwnerSignPostHeight + board.Y, 0.6),
+			Position = Vector3.new(signX + dx, w.GroundY + (s.OwnerSignPostHeight + board.Y) / 2, signZ),
+			Color = s.OwnerSignColor,
+			Parent = model,
+		})
+	end
+	part({
+		Name = "OwnerSignBoard",
+		Size = board,
+		Position = Vector3.new(signX, boardY, signZ),
+		Color = s.OwnerSignColor,
+		Parent = model,
+	})
+	part({
+		Name = "OwnerSignFace",
+		Size = board - Vector3.new(0.8, 0.8, -0.1),
+		Position = Vector3.new(signX, boardY, signZ),
+		Color = s.OwnerSignFaceColor,
+		Parent = model,
+	})
 	local anchor = part({
 		Name = "OwnerSign",
 		Size = Vector3.one,
-		Position = penFloor.Position + Vector3.new(0, s.OwnerSignHeight, 0),
+		Position = Vector3.new(signX, boardY + board.Y / 2 + s.OwnerSignLabelLift, signZ),
 		Transparency = 1,
 		CanCollide = false,
 		CanQuery = false,
@@ -359,7 +371,9 @@ local function buildPlot(plotIndex: number, parent: Instance): PlotParts
 	local billboard = Instance.new("BillboardGui")
 	billboard.Size = s.OwnerSignSize
 	billboard.AlwaysOnTop = false
+	billboard.MaxDistance = s.OwnerSignMaxDistance
 	billboard.Parent = anchor
+	tagLabel(billboard, "Plot")
 	local label = UIStyle.worldText("", Config.UIStyle.TextColor, s.OwnerSignSize.Y.Offset)
 	label.Parent = billboard
 

@@ -297,7 +297,7 @@ function AnimalService.start()
 		local plot = PlotService.getPlotParts(index)
 		if plot then
 			local floor = plot.PenFloor
-			local top = floor.Position + Vector3.new(0, floor.Size.Y / 2, 0)
+			local top = floor.Position + Vector3.new(0, floor.Size.Y / 2, -Config.Pen.TowerBack)
 			local tower = PenTower.build(top, Config.Pen.StartCapacity, plot.Model)
 			towers[index] = tower
 			tower.PlacePrompt.Triggered:Connect(function(player)

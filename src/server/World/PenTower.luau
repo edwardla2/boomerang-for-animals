@@ -5,6 +5,7 @@
 -- ("🐾 6 > 7" + red price pill) stands beside it. Faces +Z (toward the
 -- throwing platform). Everything is rebuilt from data on change.
 
+local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
@@ -46,86 +47,107 @@ local function part(name: string, size: Vector3, cframe: CFrame, color: Color3, 
 	return p
 end
 
-local function levels(capacity: number): number
-	return math.max(1, math.ceil(capacity / Config.Pen.Columns))
+local function perLevel(): number
+	return Config.Pen.Columns * Config.Pen.Depth
 end
 
--- Centre of cube `slot` (1-based), in world space.
+local function levels(capacity: number): number
+	return math.max(1, math.ceil(capacity / perLevel()))
+end
+
+-- Stud texture on a part's top face (beams, floors).
+local function studs(p: BasePart)
+	local tex = Instance.new("Texture")
+	tex.Texture = Config.WorldStyle.StudTexture
+	tex.Face = Enum.NormalId.Top
+	tex.StudsPerTileU = Config.WorldStyle.StudSize * 2
+	tex.StudsPerTileV = Config.WorldStyle.StudSize * 2
+	tex.Parent = p
+end
+
+-- Centre of cube `slot` (1-based), in world space. Each level is Columns x
+-- Depth cubes, front row (toward the platform, +Z) first, then upward.
 function PenTower.slotCFrame(tower: Tower, slot: number): CFrame
 	local pen = Config.Pen
-	local col = (slot - 1) % pen.Columns
-	local level = (slot - 1) // pen.Columns
+	local index = (slot - 1) % perLevel()
+	local level = (slot - 1) // perLevel()
+	local col = index % pen.Columns
+	local row = index // pen.Columns
 	local x = (col - (pen.Columns - 1) / 2) * pen.CubeSize
+	local z = ((pen.Depth - 1) / 2 - row) * pen.CubeSize
 	local y = pen.BeamThickness + level * pen.CubeSize + pen.CubeSize / 2
-	return tower.Base * CFrame.new(x, y, 0)
+	return tower.Base * CFrame.new(x, y, z)
 end
 
+-- Lattice frame: two-tone chunky posts and studded beams on every grid line,
+-- a floor per level, and a cross lattice on the back and side faces (the
+-- front stays open so you can see the animals).
 local function buildFrame(tower: Tower)
 	tower.Frame:ClearAllChildren()
 	local pen = Config.Pen
-	local c, t = pen.CubeSize, pen.BeamThickness
-	local cols, lv = pen.Columns, levels(tower.Capacity)
-	local width, height = cols * c, lv * c
+	local c, t, lt = pen.CubeSize, pen.BeamThickness, pen.LatticeThickness
+	local cols, depth, lv = pen.Columns, pen.Depth, levels(tower.Capacity)
+	local width, deep, height = cols * c, depth * c, lv * c
 	local base = tower.Base
-	local half = c / 2
-	-- Vertical posts at every column line, front and back.
 	for i = 0, cols do
-		local x = -width / 2 + i * c
-		for _, z in { -half, half } do
-			local accent = i == 0 or i == cols
+		for j = 0, depth do
+			local x, z = -width / 2 + i * c, -deep / 2 + j * c
 			part(
 				"Post",
-				Vector3.new(t * (if accent then 1.4 else 1), height + t, t * (if accent then 1.4 else 1)),
+				Vector3.new(t * 1.3, height + t, t * 1.3),
 				base * CFrame.new(x, (height + t) / 2, z),
-				if accent then pen.BeamAccent else pen.BeamColor,
+				pen.BeamAccent,
 				tower.Frame
 			)
 		end
 	end
-	-- Floors / beams at every level line.
 	for l = 0, lv do
 		local y = t / 2 + l * c
-		part("BeamFront", Vector3.new(width + t, t, t), base * CFrame.new(0, y, half), pen.BeamColor, tower.Frame)
-		part("BeamBack", Vector3.new(width + t, t, t), base * CFrame.new(0, y, -half), pen.BeamColor, tower.Frame)
+		for j = 0, depth do
+			studs(
+				part(
+					"BeamX",
+					Vector3.new(width, t, t),
+					base * CFrame.new(0, y, -deep / 2 + j * c),
+					pen.BeamColor,
+					tower.Frame
+				)
+			)
+		end
 		for i = 0, cols do
-			part(
-				"BeamSide",
-				Vector3.new(t, t, c),
-				base * CFrame.new(-width / 2 + i * c, y, 0),
-				pen.BeamColor,
-				tower.Frame
+			studs(
+				part(
+					"BeamZ",
+					Vector3.new(t, t, deep),
+					base * CFrame.new(-width / 2 + i * c, y, 0),
+					pen.BeamColor,
+					tower.Frame
+				)
 			)
 		end
 		if l < lv then
 			local slab =
-				part("Slab", Vector3.new(width, t * 0.6, c), base * CFrame.new(0, y, 0), pen.FloorColor, tower.Frame)
-			slab.Transparency = 0.15
+				part("Slab", Vector3.new(width, t * 0.5, deep), base * CFrame.new(0, y, 0), pen.FloorColor, tower.Frame)
 			slab.CanCollide = true
+			studs(slab)
 		end
 	end
-	-- Lattice on the back and sides: a mid rail in every cube face.
 	for l = 0, lv - 1 do
 		local y = t + l * c + c / 2
-		part(
-			"Lattice",
-			Vector3.new(width, t * 0.6, t * 0.6),
-			base * CFrame.new(0, y, -half),
-			pen.BeamColor,
-			tower.Frame
-		)
+		-- Back face: a cross in every cube.
 		for i = 0, cols - 1 do
 			local x = -width / 2 + (i + 0.5) * c
-			part(
-				"Lattice",
-				Vector3.new(t * 0.6, c, t * 0.6),
-				base * CFrame.new(x, y, -half),
-				pen.BeamColor,
-				tower.Frame
-			)
+			local at = base * CFrame.new(x, y, -deep / 2)
+			part("Lattice", Vector3.new(c, lt, lt), at, pen.BeamColor, tower.Frame)
+			part("Lattice", Vector3.new(lt, c, lt), at, pen.BeamColor, tower.Frame)
 		end
+		-- Side faces.
 		for _, x in { -width / 2, width / 2 } do
-			part("Lattice", Vector3.new(t * 0.6, t * 0.6, c), base * CFrame.new(x, y, 0), pen.BeamColor, tower.Frame)
-			part("Lattice", Vector3.new(t * 0.6, c, t * 0.6), base * CFrame.new(x, y, 0), pen.BeamColor, tower.Frame)
+			for j = 0, depth - 1 do
+				local at = base * CFrame.new(x, y, -deep / 2 + (j + 0.5) * c)
+				part("Lattice", Vector3.new(lt, lt, c), at, pen.BeamColor, tower.Frame)
+				part("Lattice", Vector3.new(lt, c, lt), at, pen.BeamColor, tower.Frame)
+			end
 		end
 	end
 end
@@ -138,6 +160,8 @@ local function label(text: string, parent: BasePart, offsetY: number)
 	billboard.StudsOffsetWorldSpace = Vector3.new(0, offsetY, 0)
 	billboard.MaxDistance = 120
 	billboard.AlwaysOnTop = true -- readable through the lattice bars
+	billboard:SetAttribute("LabelKind", "Income")
+	CollectionService:AddTag(billboard, Config.WorldLabels.Tag)
 	billboard.Parent = parent
 	local l = UIStyle.worldText(text, pen.LabelColor, pen.LabelHeight)
 	l.Parent = billboard
@@ -234,6 +258,7 @@ local function buildSign(tower: Tower, at: CFrame): (TextLabel, TextLabel, Proxi
 	prompt.HoldDuration = 0
 	prompt.MaxActivationDistance = pen.PlacePromptDistance
 	prompt.RequiresLineOfSight = false
+	prompt.Style = Enum.ProximityPromptStyle.Custom -- drawn by PromptController
 	prompt.Parent = board
 	return text, price.Label, prompt
 end
@@ -254,7 +279,7 @@ function PenTower.build(floorCenter: Vector3, capacity: number, parent: Instance
 	local anchor = part(
 		"PlaceAnchor",
 		Vector3.new(pen.Columns * pen.CubeSize, 1, 1),
-		base * CFrame.new(0, 0.5, pen.CubeSize / 2 + 1),
+		base * CFrame.new(0, 0.5, pen.Depth * pen.CubeSize / 2 + 1),
 		pen.BeamColor,
 		model
 	)
@@ -268,6 +293,7 @@ function PenTower.build(floorCenter: Vector3, capacity: number, parent: Instance
 	place.MaxActivationDistance = pen.PlacePromptDistance
 	place.RequiresLineOfSight = false
 	place.Enabled = false -- the owner's client shows it while carrying
+	place.Style = Enum.ProximityPromptStyle.Custom -- drawn by PromptController
 	place.Parent = anchor
 
 	local tower: Tower = {
@@ -283,7 +309,7 @@ function PenTower.build(floorCenter: Vector3, capacity: number, parent: Instance
 	}
 	-- Sign to the right of the tower (seen from the platform), facing +Z.
 	local signAt = base
-		* CFrame.new(pen.Columns * pen.CubeSize / 2 + pen.SignSize.X / 2 + 2, 0, pen.CubeSize / 2 + 1)
+		* CFrame.new(pen.Columns * pen.CubeSize / 2 + pen.SignSize.X / 2 + 2, 0, pen.Depth * pen.CubeSize / 2 + 1)
 		* CFrame.Angles(0, math.pi, 0)
 	tower.SignText, tower.SignPrice, tower.BuyPrompt = buildSign(tower, signAt)
 	PenTower.setCapacity(tower, capacity)

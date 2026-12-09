@@ -30,8 +30,15 @@ The user playtested M2: every system works, but it looks like a prototype. Compa
   - Landing: `CatchFX.land` makes a glowing flash ball and a point light in the hand, with a tiny shake. The HUD comes back at the landing, so the hotbar pop is visible.
   - Hotbar: a newly caught backpack animal takes the first animal slot and bounces in (scale 0.2 → 1, Back easing) with its outline flashing yellow. After that, the usual order applies (carried first, then by income).
   - Checked with scripts. Not checked: a real catch end to end (needs a live throw that hits a moving animal).
-- [ ] 5. Pen tower + plot decoration, red fence removed
-- [ ] 6. UI fixes: plot name vs RANGE bar, custom Place prompt, no dark MEADOW strip
+- [ ] 5. Pen tower + plot decor. **Code done and pushed, NOT yet run in Studio:** Studio reloaded and Rojo didn't reconnect, and Studio's HTTP allowlist blocks pulling from the Rojo server. Next: the user clicks Connect, then playtest and check the tower and decor.
+  - Tower: 3 wide × 2 deep per level (`Pen.Depth` is now used), 9-stud cubes, `AnimalFit` 0.85, 1-stud orange posts + cream studded beams, studded floors, a cross lattice on the back and sides (front open). It sits `Pen.TowerBack` 5 studs behind the floor centre.
+  - Pen floor 56×32; red fence and its config removed. `PlotDecor` (budget `MaxParts` 140): checkered stone path from the platform to the tower, 2 flower beds, 2 two-tone bushes, 2 voxel trees behind the tower, 2 lamp posts (neon + point light) at the platform's back corners.
+- [ ] 6. UI fixes. **Code done and pushed, NOT yet run in Studio** (same reason as step 5):
+  - Zone names: the dark strip and its black edge are gone; the name is outlined zone-colour text on an invisible part lying on the grass.
+  - Plot name: a wooden entrance sign at the pen front (right of the path), with the name in a billboard just above it (`OwnerSignMaxDistance` 70), hidden in throw mode.
+  - Custom prompts (`PromptController`, `Config.Prompt`): Place / Buy cube use `Style = Custom`: object text, a red action pill, a blue key pill; on touch the whole thing is a tap target; a hold bar when `HoldDuration > 0`.
+  - No overlaps (`WorldLabels`, `Config.WorldLabels`): every world label is tagged with a kind (Prompt 60 > Spot 50 > Plot 40 > Income 30 > Rarity 20 > Zone 10). Each frame, any label whose screen box hits the HUD (boxes re-read every 0.25s) or a higher-priority label is hidden. Spot and Plot labels are hidden in throw mode. Zone-name boxes shrink to the text's width. This handles THROW vs MEADOW and THROW vs the plot name.
+  - To check: walking and throw-mode views, phone layout, and that labels don't flicker at the edges (add hysteresis if they do).
 
 ### Look & feel note (approved 2026-12-08)
 1. **Lighting** (`Config.Lighting`): Future lighting, set in `default.project.json` because scripts can't set `Lighting.Technology`. A bright blue sky with puffy `Clouds`, a warm high sun with crisp shadows, and coloured ambient (sky-blue shade, warm outdoor fill). Add ColorCorrection (saturation about +0.35, contrast about +0.15, slightly warm tint), a soft Bloom (low intensity, high threshold so only neon and white glow) and a light Atmosphere haze that keeps far zones readable. Snipe looks punchy and glowy; we match that feel. Before/after screenshots from the same camera.

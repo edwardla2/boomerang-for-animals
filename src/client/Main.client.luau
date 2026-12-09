@@ -13,6 +13,8 @@ local ORDER = {
 	"AnimalRenderer",
 	"ThrowController",
 	"AimController",
+	"PromptController",
+	"WorldLabels",
 }
 
 for _, name in ORDER do

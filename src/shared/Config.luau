@@ -31,7 +31,7 @@ Config.World = {
 	ZoneCount = 3, -- zone bands built in the MVP field
 	ActiveZoneCount = 1, -- Milestone 1: only the Meadow spawns animals and can be aimed at
 	PlatformSize = Vector3.new(24, 2, 14),
-	PenSize = Vector3.new(36, 1, 26),
+	PenSize = Vector3.new(56, 1, 32), -- room for the 3x2 tower, its sign and the plot decor
 	PenGap = 4, -- between back of platform and front of pen
 }
 
@@ -53,21 +53,22 @@ Config.WorldStyle = {
 	StripThickness = 1,
 	PlatformColor = Color3.fromRGB(255, 150, 35),
 	PenFloorColor = Color3.fromRGB(255, 215, 110),
-	PenFenceColor = Color3.fromRGB(235, 60, 60),
-	PenFenceHeight = 2.5,
-	PenFenceThickness = 1,
-	PenGateWidth = 10, -- opening in the pen's front fence (toward the platform)
 	-- Zone ground banner: a flat strip lying across each band's start edge with the
 	-- zone name on it (on the ground, so it never collides with HUD elements)
 	BannerSize = Vector3.new(88, 0.2, 9), -- X across the field, Z into the band (zone 1)
 	BannerDepths = { 9, 18, 26 }, -- Z depth per zone: far banners are deeper so they stay readable
-	BannerColor = Color3.fromRGB(35, 30, 48),
-	BannerBorder = 0.8, -- studs of black edge round the strip
 	BannerLift = 0.03, -- above the field tiles (avoids z-fighting)
 	BannerPixelsPerStud = 14, -- SurfaceGui resolution of the banner text (sets its outline weight)
 	BannerTextFill = 0.82, -- text height as a fraction of the strip depth
-	OwnerSignHeight = 12, -- above the pen floor
-	OwnerSignSize = UDim2.fromOffset(220, 50),
+	-- Entrance sign at the pen's front edge beside the path; the owner's name floats just above it.
+	OwnerSignBoard = Vector3.new(9, 2.4, 0.6),
+	OwnerSignPostHeight = 2.6, -- board bottom above the ground
+	OwnerSignSide = 7, -- studs right of the path centre
+	OwnerSignColor = Color3.fromRGB(150, 95, 50),
+	OwnerSignFaceColor = Color3.fromRGB(230, 170, 60),
+	OwnerSignLabelLift = 1.6, -- studs above the board top
+	OwnerSignSize = UDim2.fromOffset(200, 40),
+	OwnerSignMaxDistance = 70, -- only readable near the plot
 	SpawnHeightAbovePlatform = 3,
 }
 
@@ -1018,19 +1019,71 @@ Config.Return = {
 	HotbarFlashColor = Color3.fromRGB(255, 235, 120), -- the new slot's outline flashes this colour
 }
 
+-- Plot decoration round the pen (polish step 5). The red brick fence is gone.
+Config.PlotDecor = {
+	MaxParts = 140, -- per plot; decor stops adding pieces past this
+	PathColor = Color3.fromRGB(175, 180, 190), -- stone path from the platform to the tower
+	PathColorB = Color3.fromRGB(150, 155, 168),
+	PathWidth = 6,
+	PathTile = 3, -- studs per stone
+	BedColor = Color3.fromRGB(140, 90, 55), -- flower bed soil rim
+	BedSize = Vector3.new(8, 0.8, 4),
+	FlowerColors = {
+		Color3.fromRGB(255, 90, 120),
+		Color3.fromRGB(255, 220, 60),
+		Color3.fromRGB(180, 110, 255),
+		Color3.fromRGB(255, 255, 255),
+	},
+	BushColor = Color3.fromRGB(70, 190, 70),
+	BushColorB = Color3.fromRGB(100, 215, 85),
+	TrunkColor = Color3.fromRGB(140, 90, 50),
+	LeafColor = Color3.fromRGB(85, 200, 75),
+	LeafColorB = Color3.fromRGB(120, 225, 90),
+	TreeHeight = 14,
+	LampColor = Color3.fromRGB(60, 60, 75),
+	LampGlow = Color3.fromRGB(255, 225, 150),
+	LampHeight = 7,
+}
+
+-- World labels never overlap each other or the HUD (polish step 6). Every
+-- billboard/ground label is tagged "WorldLabel" with a kind; each frame the
+-- client hides any label whose screen box overlaps the HUD or a label of a
+-- higher priority. Kinds in HideInThrowMode are hidden while throwing.
+Config.WorldLabels = {
+	Tag = "WorldLabel",
+	Priorities = { Prompt = 60, Spot = 50, Plot = 40, Income = 30, Rarity = 20, Zone = 10 } :: { [string]: number },
+	HideInThrowMode = { Spot = true, Plot = true } :: { [string]: boolean },
+	HudGuis = { "Hud", "Collection", "ThrowMode" },
+	HudRefreshSeconds = 0.25, -- HUD boxes are re-read this often
+	HudMaxFraction = 0.5, -- HUD elements bigger than this share of the screen (containers) are ignored
+	Margin = 4, -- px of extra space round each box
+}
+
+-- Custom Place / Buy prompts (polish step 6): red action pill, blue key pill
+-- (a tap target on touch), the object text above, and a hold bar when needed.
+Config.Prompt = {
+	Size = Vector2.new(210, 50), -- px (scaled with the screen)
+	KeyWidth = 50,
+	ObjectTextHeight = 24,
+	StudsOffset = Vector3.new(0, 3, 0),
+	HoldBarColor = Color3.fromRGB(255, 220, 60),
+}
+
 Config.Pen = {
 	StartCapacity = 6,
 	MaxCapacity = 24,
 	SlotPriceBase = 500, -- next cube costs SlotPriceBase * SlotPriceGrowth^(cubes bought)
 	SlotPriceGrowth = 1.6,
-	CubeSize = 7, -- studs, one open cube per animal
+	CubeSize = 9, -- studs, one open cube per animal
 	Columns = 3, -- cubes per row; the tower grows upward
-	Depth = 2, -- rows front-to-back
-	BeamThickness = 0.5,
-	BeamColor = Color3.fromRGB(235, 215, 160),
-	BeamAccent = Color3.fromRGB(240, 150, 60),
-	FloorColor = Color3.fromRGB(80, 200, 120),
-	AnimalFit = 0.72, -- an animal (at its size scale) fills at most this much of a cube
+	Depth = 2, -- rows front-to-back (Columns x Depth cubes per level)
+	TowerBack = 5, -- studs: the tower sits this far behind the pen floor's centre (decor goes in front)
+	BeamThickness = 1, -- chunky studded beams
+	BeamColor = Color3.fromRGB(255, 226, 150), -- beams and lattice (light tone)
+	BeamAccent = Color3.fromRGB(255, 150, 45), -- posts (dark tone)
+	LatticeThickness = 0.5,
+	FloorColor = Color3.fromRGB(120, 215, 255),
+	AnimalFit = 0.85, -- an animal (at its size scale) fills at most this much of a cube
 	LabelHeight = 40, -- px of the floating $/s label
 	LabelColor = Color3.fromRGB(110, 235, 80),
 	PlacePromptDistance = 14,

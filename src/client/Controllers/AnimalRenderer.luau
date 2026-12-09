@@ -4,6 +4,7 @@
 -- matches the server's hit tests exactly.
 
 local Players = game:GetService("Players")
+local CollectionService = game:GetService("CollectionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
@@ -84,6 +85,8 @@ local function addTag(def: Types.AnimalDef, root: BasePart, color: Color3): Tag
 	billboard.Size = UDim2.new(style.TagStuds.X, style.TagMinPx.X, style.TagStuds.Y, style.TagMinPx.Y)
 	billboard.StudsOffsetWorldSpace = Vector3.new(0, def.Size.Y / 2 + style.TagHeight, 0)
 	billboard.MaxDistance = style.TagMaxDistance
+	billboard:SetAttribute("LabelKind", "Rarity")
+	CollectionService:AddTag(billboard, Config.WorldLabels.Tag)
 	billboard.LightInfluence = 0
 	billboard.Parent = root
 
