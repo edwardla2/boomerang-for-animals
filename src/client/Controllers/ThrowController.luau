@@ -268,7 +268,7 @@ local function onResult(result: Types.ThrowResult)
 		throw.ThrowId = result.ThrowId
 		local catch = result.Catch
 		if catch and catch.Roll then
-			-- Slow the rest of the outbound flight down to Reveal.FlightSeconds on this screen.
+			-- Slow the rest of the outbound flight down to the reveal pacing's flight time on this screen.
 			throw.CineStart = os.clock()
 			throw.CineFrom = math.clamp(serverNow() - throw.Flight.StartTime, 0, throw.Flight.TurnTime)
 			CatchFX.stopFollow()
@@ -328,7 +328,7 @@ local function render()
 		local cineStart, cineFrom = throw.CineStart, throw.CineFrom
 		if cineStart and cineFrom and not throw.CineHit then
 			-- Own catch: slowed outbound on this screen, then hover until the reveal ends.
-			local rate = (flight.TurnTime - cineFrom) / Config.Reveal.FlightSeconds
+			local rate = (flight.TurnTime - cineFrom) / RevealController.flightSeconds()
 			local e = cineFrom + (os.clock() - cineStart) * rate
 			if e >= flight.TurnTime then
 				throw.CineHit = true

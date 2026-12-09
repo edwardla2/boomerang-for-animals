@@ -34,6 +34,8 @@ type Phase = "Idle" | "Flight" | "Egg" | "Card" | "Return"
 local RevealController = {}
 
 local R = Config.Reveal
+local L = Config.RevealLook
+local P = Config.RevealPacing
 local localPlayer = Players.LocalPlayer
 
 local phase: Phase = "Idle"
@@ -48,16 +50,19 @@ local lastCamera: CFrame? = nil
 local savedFov = 70
 
 local gui: ScreenGui
-local dim: Frame
 local luckLabel: TextLabel
 local luckGradient: UIGradient
 local totalLabel: TextLabel
-local diceRow: { ViewportFrame } = {}
+local diceRow: { Model } = {}
+local shell: Model? = nil
+local pace: { [string]: number } = P.Tiers.Rare
+local calloutSide = 0
 local pill: TextLabel
 local cardFrame: Frame
 local world: Folder
 local vortex: { Attachment } = {}
 local vortexCarrier: Part? = nil
+local vortexBeams: { { Attachment } } = {}
 
 -- Egg state
 local egg: Model? = nil
@@ -85,11 +90,6 @@ end
 
 local function k(): number
 	return UIStyle.screenScale()
-end
-
-local function shortSide(): number
-	local cam = Workspace.CurrentCamera
-	return if cam then math.min(cam.ViewportSize.X, cam.ViewportSize.Y) else 400
 end
 
 local function rainbow(): ColorSequence
@@ -136,81 +136,85 @@ local FACE_TURN: { [number]: CFrame } = {
 	[6] = CFrame.Angles(0, math.pi, 0),
 }
 
+-- Real 3D dice in the world, in front of the camera, so they pick up the
+-- world lighting and bloom. Gold slabs over a darker core give bevelled edges;
+-- dark pips sit flush on each face.
 local function buildDie(): Model
 	local model = Instance.new("Model")
-	local body = Instance.new("Part")
-	body.Size = Vector3.one * 2
-	body.Color = R.DiceColor
-	body.Material = Enum.Material.SmoothPlastic
-	body.Anchored = true
-	body.Parent = model
-	model.PrimaryPart = body
-	-- Darker bevel blocks on the edges for a chunky voxel look.
-	for _, axis in { Vector3.xAxis, Vector3.yAxis, Vector3.zAxis } do
-		local edge = Instance.new("Part")
-		edge.Size = Vector3.one * 2.08 - axis * 0.5
-		edge.Color = R.DiceDarkColor
-		edge.Anchored = true
-		edge.Transparency = 0
-		edge.Parent = model
-		edge.Size = (Vector3.one * 1.9) + axis * 0.18
+	model.Name = "Die"
+	local function part(size: Vector3, color: Color3, cf: CFrame, reflect: number): Part
+		local p = Instance.new("Part")
+		p.Size = size
+		p.Color = color
+		p.CFrame = cf
+		p.Material = L.DieMaterial
+		p.Reflectance = reflect
+		p.TopSurface = Enum.SurfaceType.Smooth
+		p.BottomSurface = Enum.SurfaceType.Smooth
+		p.Anchored = true
+		p.CanCollide = false
+		p.CanQuery = false
+		p.CanTouch = false
+		p.CastShadow = false
+		p.Parent = model
+		return p
 	end
+	local core = part(Vector3.one * 1.9, R.DiceDarkColor, CFrame.identity, 0)
+	model.PrimaryPart = core
+	part(Vector3.new(2, 1.7, 1.7), R.DiceColor, CFrame.identity, L.DieReflectance)
+	part(Vector3.new(1.7, 2, 1.7), R.DiceColor, CFrame.identity, L.DieReflectance)
+	part(Vector3.new(1.7, 1.7, 2), R.DiceColor, CFrame.identity, L.DieReflectance)
 	for value, normal in FACES do
 		local right = if math.abs(normal.Y) > 0.5 then Vector3.xAxis else normal:Cross(Vector3.yAxis).Unit
 		local up = right:Cross(normal).Unit
-		for _, p in PIPS[value] do
-			local pip = Instance.new("Part")
-			pip.Size = Vector3.one * 0.36
-			pip.Color = R.PipColor
-			pip.Anchored = true
-			pip.CFrame = CFrame.new(normal * 1.02 + right * p.X * 0.55 + up * p.Y * 0.55)
-			pip.Parent = model
+		local abs = Vector3.new(math.abs(normal.X), math.abs(normal.Y), math.abs(normal.Z))
+		for _, pip in PIPS[value] do
+			part(
+				Vector3.one * 0.38 - abs * 0.32,
+				R.PipColor,
+				CFrame.new(normal * 1.0 + right * pip.X * 0.52 + up * pip.Y * 0.52),
+				0
+			)
 		end
 	end
+	model:ScaleTo(L.DieStuds / 2)
 	return model
 end
 
-local function newDiceViewport(index: number, count: number): ViewportFrame
-	local vp = Instance.new("ViewportFrame")
-	vp.Name = "Die" .. index
-	vp.BackgroundTransparency = 1
-	vp.AnchorPoint = Vector2.new(0.5, 0.5)
-	vp.Ambient = Color3.fromRGB(200, 200, 200)
-	vp.LightColor = Color3.new(1, 1, 1)
-	vp.LightDirection = Vector3.new(-0.4, -1, -0.6)
-	vp.ZIndex = 5
-	local cam = Instance.new("Camera")
-	cam.FieldOfView = 30
-	cam.CFrame = CFrame.lookAt(Vector3.new(0, 0, R.DiceCameraDistance), Vector3.zero)
-	cam.Parent = vp
-	vp.CurrentCamera = cam
-	local die = buildDie()
-	die.Parent = vp
-	vp.Visible = false
-	vp.Parent = gui
-	local _ = count
-	return vp
+-- Landed spot of die i (of n) in camera space, for the camera's current FOV.
+local function dieRest(cam: Camera, i: number, n: number): Vector3
+	local tanHalf = math.tan(math.rad(cam.FieldOfView) / 2)
+	local depth = L.DieStuds / (L.DieScreenFill * 2 * tanHalf)
+	local unit = 2 * depth * tanHalf -- studs per screen height at that depth
+	local x = (i - (n + 1) / 2) * (L.DieScreenFill + L.DieGap) * unit
+	local y = -(L.DieRowY - 0.5) * unit
+	return Vector3.new(x, y, -depth)
 end
 
-local function layoutDice()
-	local side = shortSide() * R.DiceSize
-	local gap = shortSide() * R.DiceGap
-	local n = Config.Luck.DiceCount
-	local cam = Workspace.CurrentCamera
-	local width = cam and cam.ViewportSize.X or 800
-	local height = cam and cam.ViewportSize.Y or 400
-	for i, vp in diceRow do
-		local x = width / 2 + (i - (n + 1) / 2) * (side + gap)
-		vp.Size = UDim2.fromOffset(side, side)
-		vp.Position = UDim2.fromOffset(x, height * R.DiceRowY)
+-- Dark shell round the camera: dims the world behind it, while the dice (and
+-- anything else inside it) stay at full brightness.
+local function buildShell(): Model
+	local model = Instance.new("Model")
+	model.Name = "DimShell"
+	local r = L.DimShellRadius
+	for _, axis in { Vector3.xAxis, Vector3.yAxis, Vector3.zAxis } do
+		for _, sign in { 1, -1 } do
+			local p = Instance.new("Part")
+			p.Size = Vector3.one * (2 * r) - axis * (2 * r - 0.2)
+			p.CFrame = CFrame.new(axis * sign * r)
+			p.Color = L.DimShellColor
+			p.Material = Enum.Material.SmoothPlastic
+			p.Transparency = 1
+			p.Anchored = true
+			p.CanCollide = false
+			p.CanQuery = false
+			p.CanTouch = false
+			p.CastShadow = false
+			p.Parent = model
+		end
 	end
-end
-
-local function setDie(vp: ViewportFrame, cframe: CFrame)
-	local die = vp:FindFirstChildWhichIsA("Model")
-	if die then
-		die:PivotTo(cframe)
-	end
+	model.WorldPivot = CFrame.identity
+	return model
 end
 
 ---------------------------------------------------------------------------
@@ -223,13 +227,6 @@ local function buildGui()
 	gui.IgnoreGuiInset = true
 	gui.DisplayOrder = 20
 	gui.Enabled = false
-
-	dim = Instance.new("Frame")
-	dim.Size = UDim2.fromScale(1, 1)
-	dim.BackgroundColor3 = Color3.new(0, 0, 0)
-	dim.BackgroundTransparency = 1
-	dim.BorderSizePixel = 0
-	dim.Parent = gui
 
 	luckLabel = UIStyle.label("🍀 Luck x1 🍀", { Color = Color3.new(1, 1, 1) })
 	luckLabel.AnchorPoint = Vector2.new(0.5, 0)
@@ -251,10 +248,6 @@ local function buildGui()
 	tg.Parent = totalLabel
 	local ts = Instance.new("UIScale")
 	ts.Parent = totalLabel
-
-	for i = 1, Config.Luck.DiceCount do
-		diceRow[i] = newDiceViewport(i, Config.Luck.DiceCount)
-	end
 
 	-- Zone pill (Snipe frame 14): dark translucent pill, zone name in its colour.
 	pillFrame = Instance.new("Frame")
@@ -304,7 +297,6 @@ local function buildGui()
 		pillFrame.Size = UDim2.fromOffset(R.ZonePillSize.X * s, R.ZonePillSize.Y * s)
 		oddsScreen.Size = UDim2.fromOffset(R.OddsTextHeight * 7 * s, R.OddsTextHeight * s)
 		sizeScreen.Size = UDim2.fromOffset(R.SizeWordHeight * 7 * s, R.SizeWordHeight * s)
-		layoutDice()
 	end)
 
 	world = Instance.new("Folder")
@@ -418,6 +410,41 @@ local function buildVortex()
 		vortex[i * 2 - 1] = a0
 		vortex[i * 2] = a1
 	end
+	-- Spiral beams from the boomerang back past the camera: the white vortex.
+	vortexBeams = {}
+	for _ = 1, L.VortexBeams do
+		local a0 = Instance.new("Attachment")
+		local a1 = Instance.new("Attachment")
+		a0.Parent = carrier
+		a1.Parent = carrier
+		local beam = Instance.new("Beam")
+		beam.Attachment0 = a0
+		beam.Attachment1 = a1
+		beam.Color = ColorSequence.new(Color3.new(1, 1, 1))
+		beam.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1),
+			NumberSequenceKeypoint.new(0.45, L.VortexBeamTransparency),
+			NumberSequenceKeypoint.new(1, 0.7),
+		})
+		beam.LightEmission = 1
+		beam.Brightness = 2
+		beam.FaceCamera = true
+		beam.Segments = 24
+		beam.Width0 = L.VortexBeamWidth * 0.4
+		beam.Width1 = L.VortexBeamWidth
+		beam.CurveSize0 = L.VortexBeamCurve
+		beam.CurveSize1 = L.VortexBeamCurve
+		beam.Parent = carrier
+		table.insert(vortexBeams, { a0, a1 })
+	end
+end
+
+-- Attachment on a circle of radius r at angle phi, z along the path, with its
+-- X axis along the spiral (round the circle and forward): beams curve that way.
+local function spiralPoint(a: Attachment, phi: number, r: number, z: number)
+	local radial = Vector3.new(math.cos(phi), math.sin(phi), 0)
+	local tangent = (Vector3.new(-math.sin(phi), math.cos(phi), 0) - Vector3.zAxis * 0.6).Unit
+	a.CFrame = CFrame.fromMatrix(radial * r + Vector3.new(0, 0, z), tangent, tangent:Cross(radial).Unit)
 end
 
 local function updateVortex(pos: Vector3, forward: Vector3, now: number)
@@ -431,6 +458,12 @@ local function updateVortex(pos: Vector3, forward: Vector3, now: number)
 		local offset = Vector3.new(math.cos(angle), math.sin(angle), 0) * R.VortexRadius
 		vortex[i * 2 - 1].Position = offset * 0.92
 		vortex[i * 2].Position = offset * 1.08
+	end
+	for i, pair in vortexBeams do
+		local phi = now * L.VortexBeamSpin + i / #vortexBeams * math.pi * 2
+		-- Back end (toward and past the camera) wider, boomerang end tighter.
+		spiralPoint(pair[1], phi + math.pi, R.VortexRadius * 1.6, L.VortexBeamLength)
+		spiralPoint(pair[2], phi, R.VortexRadius, 0)
 	end
 end
 
@@ -459,33 +492,52 @@ local function buildEgg(at: Vector3): Model
 	root.CFrame = CFrame.new(at + Vector3.new(0, h / 2, 0))
 	root.Parent = model
 	model.PrimaryPart = root
-	-- Voxel shell (Snipe frame 15): small cubes on an egg profile, base colour
-	-- with noise patches of the second colour and a few accent spots.
+	-- Studded voxel shell: base zone colour, stripes in the second zone colour
+	-- (they take the size colour as it climbs), accent spots, and a stud texture
+	-- on every exposed top face.
 	local layers = R.EggVoxelLayers
 	local v = h / layers
 	local seed = math.random() * 100
 	local rMax = h * 0.36
 	local n = math.ceil(rMax / v)
-	for i = 0, layers - 1 do
+	local function radiusAt(i: number): number
 		local y = (i + 0.5) / layers -- 0..1 bottom to top
-		local r = math.sqrt(math.max(0, 1 - ((y - 0.42) / (if y < 0.42 then 0.42 else 0.58)) ^ 2)) * rMax
+		return math.sqrt(math.max(0, 1 - ((y - 0.42) / (if y < 0.42 then 0.42 else 0.58)) ^ 2)) * rMax
+	end
+	local function filled(i: number, gx: number, gz: number): boolean
+		if i < 0 or i >= layers then
+			return false
+		end
+		local r = radiusAt(i)
+		local d = math.sqrt(gx * gx + gz * gz) * v
+		return d <= r and (d > r - v * 1.5 or i == 0 or i == layers - 1)
+	end
+	for i = 0, layers - 1 do
+		local y = (i + 0.5) / layers
+		local stripe = table.find(L.EggStripeRows, i + 1) ~= nil
 		for gx = -n, n do
 			for gz = -n, n do
-				local d = math.sqrt(gx * gx + gz * gz) * v
-				-- Shell only (top and bottom rows are filled).
-				if d <= r and (d > r - v * 1.5 or i == 0 or i == layers - 1) then
+				if filled(i, gx, gz) then
 					local p = Instance.new("Part")
 					p.Name = "Shell"
 					p.Size = Vector3.one * (v + 0.01)
 					p.CFrame = root.CFrame * CFrame.new(gx * v, (y - 0.5) * h, gz * v)
-					local noise = math.noise(gx * 0.45, i * 0.45, gz * 0.45 + seed)
-					p.Color = if noise > 0.28 then R.EggAccent elseif noise > 0.05 then b else a
+					local noise = math.noise(gx * 0.55, i * 0.55, gz * 0.55 + seed)
+					p.Color = if noise > L.EggSpotThreshold then R.EggAccent elseif stripe then b else a
 					p.Material = Enum.Material.SmoothPlastic
 					p.Anchored = true
 					p.CanCollide = false
 					p.CanQuery = false
 					p.CanTouch = false
 					p.CastShadow = false
+					if L.EggStudded and not filled(i + 1, gx, gz) then
+						local tex = Instance.new("Texture")
+						tex.Texture = Config.WorldStyle.StudTexture
+						tex.Face = Enum.NormalId.Top
+						tex.StudsPerTileU = v
+						tex.StudsPerTileV = v
+						tex.Parent = p
+					end
 					p.Parent = model
 				end
 			end
@@ -527,6 +579,38 @@ local function buildRays(parent: BasePart): BillboardGui
 	return bb
 end
 
+-- Side callout (BIG! / HUGE! / GOLD!): slams in beside the egg, then floats up and fades.
+local function callout(text: string, color: Color3)
+	calloutSide += 1
+	local label = UIStyle.label(text, { Color = color })
+	label.AnchorPoint = Vector2.new(0.5, 0.5)
+	local h = L.CalloutHeight * k()
+	label.Size = UDim2.fromOffset(h * 5, h)
+	local x = L.CalloutX[(calloutSide - 1) % #L.CalloutX + 1]
+	label.Position = UDim2.fromScale(x, L.CalloutY)
+	label.Rotation = if x < 0.5 then -L.CalloutTilt else L.CalloutTilt
+	label.ZIndex = 9
+	local scale = Instance.new("UIScale")
+	scale.Scale = 2.2
+	scale.Parent = label
+	label.Parent = gui
+	TweenService:Create(scale, TweenInfo.new(0.18, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 })
+		:Play()
+	local out = TweenInfo.new(
+		L.CalloutSeconds * 0.4,
+		Enum.EasingStyle.Quad,
+		Enum.EasingDirection.In,
+		0,
+		false,
+		L.CalloutSeconds * 0.6
+	)
+	TweenService:Create(label, out, { Position = label.Position - UDim2.fromScale(0, 0.06) }):Play()
+	fadeText(label, 1, out)
+	task.delay(L.CalloutSeconds + 0.05, function()
+		label:Destroy()
+	end)
+end
+
 local function applyStep(step: Types.RevealStep, index: number)
 	local colors = R.OddsColors
 	local color = colors[((index - 1) % #colors) + 1]
@@ -558,6 +642,15 @@ local function applyStep(step: Types.RevealStep, index: number)
 	end
 	if step.Mutation then
 		AnimalLook.applyMutation(e, step.Mutation)
+	end
+	if index > 1 then
+		local mutation = step.Mutation and Config.Mutations[step.Mutation]
+		local size = step.Size and Config.Sizes[step.Size]
+		if mutation and mutation.Word ~= "" then
+			callout(mutation.Word .. "!", mutation.Color)
+		elseif size and size.Word ~= "" then
+			callout(size.Word .. "!", size.Color)
+		end
 	end
 	stepPop = os.clock()
 	if index > 1 then
@@ -684,6 +777,11 @@ end
 -- Flow
 ---------------------------------------------------------------------------
 local function clearWorld()
+	for _, die in diceRow do
+		die:Destroy()
+	end
+	diceRow = {}
+	shell = nil
 	world:ClearAllChildren()
 	egg, eggRays, oddsLabel, sizeLabel, vortexCarrier = nil, nil, nil, nil, nil
 end
@@ -691,6 +789,26 @@ end
 local function setPhase(p: Phase)
 	phase = p
 	phaseStart = os.clock()
+end
+
+-- Pacing tier = the best of rarity, size and mutation (decision A).
+local function pacingFor(d: Types.AnimalDef?, r: Types.CatchRoll): { [string]: number }
+	local best = 1
+	local function consider(name: string?)
+		local i = name and table.find(Config.RarityOrder, name :: any)
+		if i and i > best then
+			best = i
+		end
+	end
+	consider(d and d.Rarity)
+	consider(P.SizeTier[r.Size])
+	consider(P.MutationTier[r.Mutation])
+	return P.Tiers[Config.RarityOrder[best]] or P.Tiers.Rare
+end
+
+-- Slowed outbound flight length on the thrower's screen for the current reveal.
+function RevealController.flightSeconds(): number
+	return pace.Flight
 end
 
 function RevealController.isActive(): boolean
@@ -718,10 +836,15 @@ function RevealController.begin(res: Types.ThrowResult, model: Model, animal: Mo
 	cardFrame.Visible = false
 	totalLabel.Visible = false
 	setLuckText(1, false)
-	for _, vp in diceRow do
-		vp.Visible = false
+	pace = pacingFor(def, catch.Roll)
+	diceRow = {}
+	for i = 1, Config.Luck.DiceCount do
+		diceRow[i] = buildDie()
 	end
-	layoutDice()
+	local sh = buildShell()
+	sh.Parent = world
+	shell = sh
+	calloutSide = 0
 	buildVortex()
 	hideHud(true)
 	hidePill()
@@ -751,13 +874,25 @@ function RevealController.hit(point: Vector3)
 		vortexCarrier:Destroy()
 		vortexCarrier = nil
 	end
-	for _, vp in diceRow do
-		vp.Visible = false
+	for _, die in diceRow do
+		die:Destroy()
 	end
+	diceRow = {}
 	totalLabel.Visible = false
 	luckLabel.Visible = false
 	hidePill()
-	TweenService:Create(dim, TweenInfo.new(R.DimSeconds), { BackgroundTransparency = 1 }):Play()
+	local sh = shell
+	if sh then
+		for _, p in sh:GetChildren() do
+			if p:IsA("BasePart") then
+				TweenService:Create(p, TweenInfo.new(R.DimSeconds), { Transparency = 1 }):Play()
+			end
+		end
+		task.delay(R.DimSeconds, function()
+			sh:Destroy()
+		end)
+		shell = nil
+	end
 	focusHeight = R.EggHeight
 	local e = buildEgg(hitPoint)
 	e.Parent = world
@@ -803,38 +938,74 @@ end
 
 local function updateFlight(now: number)
 	local t = now - phaseStart
-	dim.BackgroundTransparency = 1 - (1 - R.DimTransparency) * smooth(t / R.DimSeconds)
-	local r = roll
-	if not r then
-		return
-	end
-	-- Dice tumble in one at a time and multiply into the counter.
-	local luck = 1
-	for i, vp in diceRow do
-		local start = R.DiceStartDelay + (i - 1) * R.DiceInterval
-		local dt = t - start
-		vp.Visible = dt >= 0
-		if dt >= 0 then
-			local value = r.Dice[i]
-			local land = math.clamp(dt / R.DiceTumbleSeconds, 0, 1)
-			local tumble = (1 - land) * 10
-			setDie(vp, FACE_TURN[value]:Inverse() * CFrame.Angles(tumble * 1.3, tumble, tumble * 0.7))
-			local grow = 1 + (1 - smooth(land)) * 1.6
-			local side = shortSide() * R.DiceSize * grow
-			vp.Size = UDim2.fromOffset(side, side)
-			if dt >= R.DiceTumbleSeconds then
-				luck *= value
-				if dt - now + now < R.DiceTumbleSeconds + 1 / 30 and vp:GetAttribute("Popped") ~= true then
-					vp:SetAttribute("Popped", true)
-					flyPopup("x" .. value, vp.Position)
-				end
+	local cam = Workspace.CurrentCamera
+	-- Dim shell follows the camera and fades in.
+	local sh = shell
+	if sh and cam then
+		sh:PivotTo(cam.CFrame)
+		local tr = 1 - (1 - L.DimShellTransparency) * smooth(t / R.DimSeconds)
+		for _, p in sh:GetChildren() do
+			if p:IsA("BasePart") then
+				p.Transparency = tr
 			end
-		else
-			vp:SetAttribute("Popped", false)
 		end
 	end
-	local diceEnd = R.DiceStartDelay + (#diceRow - 1) * R.DiceInterval + R.DiceTumbleSeconds
+	local r = roll
+	if not (r and cam) then
+		return
+	end
+	-- Dice fly in from deep in the middle of the screen, tumbling, then thud into a row.
+	local luck = 1
+	local n = #diceRow
+	for i, die in diceRow do
+		local start = pace.DiceStart + (i - 1) * pace.DiceInterval
+		local dt = t - start
+		if dt < 0 then
+			die.Parent = nil
+			die:SetAttribute("Popped", false)
+			continue
+		end
+		if not die:GetAttribute("Hidden") then
+			die.Parent = world
+		end
+		local value = r.Dice[i]
+		local land = math.clamp(dt / pace.DiceTumble, 0, 1)
+		local e = 1 - (1 - land) ^ 3
+		local rest = dieRest(cam, i, n)
+		local from = Vector3.new(0, 0, rest.Z * L.DieStartDepth)
+		local spin = (1 - e) * L.DieSpins * math.pi * 2
+		local at = from:Lerp(rest, e)
+		-- Square to the camera itself (not just its forward axis), so off-centre
+		-- dice still show their value face, plus a small playful tilt.
+		local facing = CFrame.lookAt(Vector3.zero, at.Unit).Rotation
+		local tilt = CFrame.Angles(math.rad(L.DieTilt), math.rad(if i % 2 == 0 then L.DieTilt else -L.DieTilt), 0)
+		local cf = cam.CFrame
+			* CFrame.new(at)
+			* facing
+			* CFrame.Angles(spin * 1.1, spin, spin * 0.6)
+			* tilt
+			* FACE_TURN[value]
+		local thud = (dt - pace.DiceTumble) / L.DieThudSeconds
+		local scale = L.DieStuds / 2
+		if thud >= 0 and thud < 1 then
+			scale *= 1 + L.DieThudSquash * math.sin(math.pi * thud)
+		end
+		die:PivotTo(cf)
+		if math.abs(die:GetScale() - scale) > 1e-4 then
+			die:ScaleTo(scale)
+		end
+		if dt >= pace.DiceTumble then
+			luck *= value
+			if die:GetAttribute("Popped") ~= true then
+				die:SetAttribute("Popped", true)
+				local sp = cam:WorldToViewportPoint(cf.Position)
+				flyPopup("x" .. value, UDim2.fromOffset(sp.X, sp.Y))
+			end
+		end
+	end
+	local diceEnd = pace.DiceStart + (n - 1) * pace.DiceInterval + pace.DiceTumble
 	local slam = t - diceEnd - 0.1
+	local hold = pace.TotalHold
 	if slam < 0 then
 		setLuckText(luck, false)
 	else
@@ -842,15 +1013,15 @@ local function updateFlight(now: number)
 		local scale = totalLabel:FindFirstChildWhichIsA("UIScale") :: UIScale
 		local grad = totalLabel:FindFirstChildWhichIsA("UIGradient") :: UIGradient
 		grad.Rotation = (now * R.RainbowSpeed * 360) % 360
-		if slam < R.TotalSlamSeconds + R.TotalHoldSeconds + R.TotalShrinkSeconds then
+		if slam < R.TotalSlamSeconds + hold + R.TotalShrinkSeconds then
 			totalLabel.Visible = true
 			totalLabel.Text = "x" .. CatchMath.commas(total)
 			if slam < R.TotalSlamSeconds then
 				scale.Scale = 2.5 - 1.5 * smooth(slam / R.TotalSlamSeconds)
-			elseif slam < R.TotalSlamSeconds + R.TotalHoldSeconds then
+			elseif slam < R.TotalSlamSeconds + hold then
 				scale.Scale = 1
 			else
-				local s = (slam - R.TotalSlamSeconds - R.TotalHoldSeconds) / R.TotalShrinkSeconds
+				local s = (slam - R.TotalSlamSeconds - hold) / R.TotalShrinkSeconds
 				scale.Scale = 1 - 0.8 * smooth(s)
 				totalLabel.Position = UDim2.fromScale(0.5, 0.36 - 0.24 * smooth(s))
 			end
@@ -858,8 +1029,9 @@ local function updateFlight(now: number)
 			totalLabel.Visible = false
 			totalLabel.Position = UDim2.fromScale(0.5, 0.36)
 			setLuckText(total, true)
-			for _, vp in diceRow do
-				vp.Visible = false
+			for _, die in diceRow do
+				die:SetAttribute("Hidden", true)
+				die.Parent = nil
 			end
 		end
 	end
@@ -886,10 +1058,12 @@ local function updateCameraFlight(now: number)
 		local half = Config.World.FieldWidth / 2 - R.ChaseEdgeInset
 		eye = Vector3.new(math.clamp(eye.X, centreX - half, centreX + half), eye.Y, eye.Z)
 	end
-	local target = CFrame.lookAt(eye, pos + forward * R.ChaseLookAhead)
+	local bank = math.rad(L.BankDegrees) * math.sin((now - phaseStart) * L.BankSpeed)
+	local target = CFrame.lookAt(eye, pos + forward * R.ChaseLookAhead) * CFrame.Angles(0, 0, bank)
 	local blend = smooth((now - phaseStart) / R.ChaseBlendSeconds)
 	cam.CFrame = (lastCamera or cam.CFrame):Lerp(target, blend)
-	cam.FieldOfView = savedFov + (R.ChaseFieldOfView - savedFov) * blend
+	local kick = L.FovKick * (1 - smooth((now - phaseStart) / (R.ChaseBlendSeconds * 2.5)))
+	cam.FieldOfView = savedFov + (R.ChaseFieldOfView + kick - savedFov) * blend
 	updateVortex(pos, forward, now)
 	-- Zone pills as it crosses bands.
 	if typeof(index) == "number" then
@@ -947,8 +1121,9 @@ local function update(dt: number)
 	local now = os.clock()
 	local cam = Workspace.CurrentCamera
 	if phase == "Flight" then
-		updateFlight(now)
+		-- Camera first: the dice and dim shell are placed relative to this frame's camera.
 		updateCameraFlight(now)
+		updateFlight(now)
 	elseif phase == "Egg" then
 		updateEggCamera(now, false)
 		-- Odds above the egg, size word under it, both popping on each step.
@@ -971,7 +1146,7 @@ local function update(dt: number)
 			end
 		end
 		if r then
-			local wait = if stepIndex == 1 then R.EggFirstSeconds else R.EggStepSeconds
+			local wait = if stepIndex == 1 then pace.EggFirst else pace.EggStep
 			if now - stepStart >= wait then
 				if stepIndex < #r.Steps then
 					stepIndex += 1
@@ -990,6 +1165,12 @@ local function update(dt: number)
 		end
 	elseif phase == "Card" then
 		updateEggCamera(now, false)
+		-- Common/Uncommon shows close by themselves (decision B).
+		local auto = pace.AutoContinue
+		if auto and cardFrame.Visible and now - phaseStart >= R.HatchSeconds * 0.6 + auto then
+			finish()
+			return
+		end
 		if eggRays then
 			local rays = eggRays:FindFirstChild("Rays") :: Frame?
 			if rays then

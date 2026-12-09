@@ -799,9 +799,7 @@ Config.Luck = {
 -- Thrower-only catch cinematic (flight + dice, egg, hatch + card)
 Config.Reveal = {
 	HoldMaxSeconds = 40, -- server releases the boomerang by itself after this
-	-- Flight + dice
-	FlightSeconds = 4.2, -- slowed outbound flight on the thrower's screen
-	DimTransparency = 0.6, -- black overlay (0 = black, 1 = none)
+	-- Flight + dice (timings per tier in Config.RevealPacing)
 	DimSeconds = 0.25,
 	ChaseBack = 7, -- studs behind the boomerang
 	ChaseUp = 2.6,
@@ -822,23 +820,14 @@ Config.Reveal = {
 	VortexRadius = 2.2,
 	VortexSpin = 9, -- radians per second
 	VortexTransparency = 0.25,
-	DiceStartDelay = 0.35,
-	DiceInterval = 0.42, -- between dice tumbling in
-	DiceTumbleSeconds = 0.45,
-	DiceSize = 0.15, -- die frame edge, fraction of the screen's short side
-	DiceCameraDistance = 5.4, -- viewport camera distance (smaller = die fills more of its frame)
-	DiceGap = 0.025,
-	DiceRowY = 0.62, -- fraction of screen height
 	DiceColor = Color3.fromRGB(255, 190, 40),
 	DiceDarkColor = Color3.fromRGB(215, 130, 15),
 	PipColor = Color3.fromRGB(90, 45, 10),
 	MultiplierFlySeconds = 0.4,
 	LuckTextHeight = 52, -- px (scaled with the screen)
 	LuckTopScale = 0.1,
-	LuckCountSeconds = 0.25, -- counter roll-up per die
 	LuckColor = Color3.fromRGB(120, 235, 90),
 	TotalSlamSeconds = 0.25,
-	TotalHoldSeconds = 0.6,
 	TotalShrinkSeconds = 0.3,
 	TotalTextHeight = 250, -- the rainbow total slam, mid-screen
 	RainbowSpeed = 0.6, -- gradient turns per second
@@ -851,8 +840,6 @@ Config.Reveal = {
 	-- Egg escalation
 	EggHeight = 4.2, -- studs at Normal size
 	EggGrowPerStep = 0.18, -- extra scale per size step
-	EggFirstSeconds = 1.2,
-	EggStepSeconds = 1.5,
 	EggFieldOfView = 50,
 	FocusFill = 0.42, -- egg / animal height as a fraction of the screen height
 	FocusCentre = 0.4, -- look point up the subject (lower = subject sits higher on screen)
@@ -906,6 +893,109 @@ Config.Reveal = {
 }
 
 -- Lattice pen tower (behind the throwing platform) + capacity sign
+-- Catch reveal pacing (polish step 3). The show follows the *best* of the
+-- animal's rarity, its size and its mutation (decision A), so a Common that
+-- rolls HUGE gets the Rare-length show with its egg steps. Common/Uncommon
+-- cards close by themselves after AutoContinue seconds (decision B); a tap
+-- still skips. Dice stay at 5 for every tier (decision C); low tiers roll them
+-- together (DiceInterval 0).
+Config.RevealPacing = {
+	Tiers = {
+		-- Flight = slowed outbound flight; EggFirst = first [1 in N] hold; EggStep = each later step.
+		Common = {
+			Flight = 1.5,
+			DiceStart = 0.1,
+			DiceInterval = 0,
+			DiceTumble = 0.4,
+			TotalHold = 0.25,
+			EggFirst = 0.5,
+			EggStep = 0.5,
+			AutoContinue = 1,
+		},
+		Uncommon = {
+			Flight = 2.2,
+			DiceStart = 0.15,
+			DiceInterval = 0.12,
+			DiceTumble = 0.4,
+			TotalHold = 0.35,
+			EggFirst = 0.8,
+			EggStep = 0.8,
+			AutoContinue = 1.1,
+		},
+		Rare = {
+			Flight = 3.2,
+			DiceStart = 0.25,
+			DiceInterval = 0.3,
+			DiceTumble = 0.45,
+			TotalHold = 0.5,
+			EggFirst = 1,
+			EggStep = 1.1,
+		},
+		Epic = {
+			Flight = 4,
+			DiceStart = 0.35,
+			DiceInterval = 0.4,
+			DiceTumble = 0.5,
+			TotalHold = 0.6,
+			EggFirst = 1.2,
+			EggStep = 1.4,
+		},
+		Legendary = {
+			Flight = 4.6,
+			DiceStart = 0.4,
+			DiceInterval = 0.5,
+			DiceTumble = 0.55,
+			TotalHold = 0.8,
+			EggFirst = 1.6,
+			EggStep = 1.9,
+		},
+	} :: { [string]: { [string]: number } },
+	SizeTier = { Normal = "Common", Big = "Uncommon", Large = "Rare", Huge = "Rare", Giant = "Epic" } :: { [string]: string },
+	MutationTier = { Normal = "Common", Gold = "Rare", Diamond = "Epic", Rainbow = "Legendary" } :: { [string]: string },
+}
+
+-- Reveal look (polish step 3): 3D dice in the world, dim shell, vortex beams, studded egg, callouts.
+Config.RevealLook = {
+	-- Dice are real parts in front of the camera (lit by the world lighting and bloom).
+	DieStuds = 0.7, -- die edge in studs
+	DieScreenFill = 0.13, -- die edge as a fraction of the screen height once landed
+	DieGap = 0.03, -- gap between dice, fraction of the screen height
+	DieRowY = 0.66, -- landed row centre, fraction of the screen height from the top
+	DieStartDepth = 5, -- dice start this many times further away, then fly in
+	DieSpins = 2.2, -- full turns while tumbling in
+	DieTilt = 11, -- degrees: landed dice lean a little so their top and side show
+	DieThudSeconds = 0.18, -- squash + bounce on landing
+	DieThudSquash = 0.22,
+	DieReflectance = 0.2,
+	DieMaterial = Enum.Material.SmoothPlastic,
+	-- The world dims behind a dark shell round the camera; the dice and the
+	-- boomerang sit inside it, so they stay bright.
+	DimShellRadius = 16,
+	DimShellColor = Color3.fromRGB(8, 6, 20),
+	DimShellTransparency = 0.45, -- 1 = no dimming
+	-- Vortex beams spiralling round the path between the camera and the boomerang.
+	VortexBeams = 5,
+	VortexBeamLength = 16, -- studs, from the boomerang back toward the camera
+	VortexBeamWidth = 0.35,
+	VortexBeamCurve = 3.2,
+	VortexBeamSpin = 5, -- radians per second
+	VortexBeamTransparency = 0.35,
+	-- Camera ride
+	BankDegrees = 7, -- the chase camera rolls with the vortex
+	BankSpeed = 1.6, -- radians per second
+	FovKick = 8, -- extra FOV at the start of the flight, easing back
+	-- Studded egg
+	EggStripeRows = { 3, 4, 8, 9 }, -- shell rows (from the bottom) painted in the second zone colour
+	EggSpotThreshold = 0.35, -- noise above this = accent spot
+	EggStudded = true,
+	-- Callouts: BIG! / HUGE! / GOLD! popping beside the egg on each step
+	CalloutHeight = 96, -- px (scaled with the screen)
+	CalloutSeconds = 0.9,
+	CalloutX = { 0.24, 0.76 }, -- alternating sides, fraction of the screen width
+	CalloutY = 0.42,
+	CalloutTilt = 12, -- degrees
+}
+
 Config.Pen = {
 	StartCapacity = 6,
 	MaxCapacity = 24,

@@ -16,7 +16,14 @@ The user playtested M2: every system works, but it looks like a prototype. Compa
 - [x] Fix: lighting pushed further (saturation 0.55, contrast 0.2, bloom 0.8 / threshold 0.9, atmosphere density 0.12)., then build all 7 Meadow animals that way
 - [x] Owl v2 approved 2026-12-08. Tan made paler (rgb 238,186,132) so it doesn't read as Gold mutation / Golden Deer.
 - [x] 2d. All 7 Meadow animals rebuilt to the Fox/Owl bar with shared `eyes()` / `blush()` / `withFace()` helpers in `VoxelArt`: big heads, big white-and-black eyes with shine, blush. Fox keeps its silhouette, but its small dot eyes became the shared big eyes so the set matches. Bunny warm grey, Sheep peach face under a wool fringe, Pig, Chicken, Golden Deer with cream back spots. Lineup: `polish/12-meadow-lineup.jpg` (that shot has the Bunny's previous, bluer grey; the fur was warmed to rgb 200,184,176 afterwards, and Studio closed before the re-shoot).
-- [ ] 3. Reveal punch: 3D dice, vortex flight, studded egg + callouts, pacing by rarity
+- [x] Lineup re-shoot (warmer Bunny) not taken: `screen_capture` hangs in both Edit and Play since Studio was reopened (cancelled after 2 min each, per the user's rule). The terminal has no macOS Screen Recording permission, so `screencapture` can't stand in.
+- [x] 3. Reveal punch (no screenshot, see above; checked with a scripted reveal on the client):
+  - `Config.RevealPacing`: the tier is the best of rarity, size and mutation (Huge/Large→Rare, Big→Uncommon, Giant→Epic; Gold→Rare, Diamond→Epic, Rainbow→Legendary). Flight 1.5 / 2.2 / 3.2 / 4 / 4.6s; Common rolls the dice together; Common/Uncommon cards close by themselves after ~1s.
+  - Dice: real 3D gold dice in the world (`Config.RevealLook.Die*`): bevelled gold slabs over a darker core, flush pips; they fly in from deep mid-screen, spinning, thud (scale pop) into a row at 66% height, each square to the camera. Verified: 5 dice in a row 114 px apart on a 1464×711 view, each showing its rolled face. Fixed an old bug on the way: the M2 viewport dice showed the opposite face (FACE_TURN was inverted).
+  - Dim: a dark shell round the camera (`DimShell*`) instead of the screen overlay, so the dice inside it stay bright.
+  - Vortex: 5 spiral Beams from the boomerang back past the camera, on top of the trails; the chase camera banks ±7° and kicks its FOV at the start.
+  - Egg: stripes (rows 3–4, 8–9) in the second zone colour, which take the size colour as it climbs; accent spots; stud texture on every exposed top face (106 of 366 voxels). Side callouts `BIG!` / `LARGE!` / `HUGE!` / `GOLD!` slam in on alternating sides on each step.
+  - Not yet seen on screen: the look of the dice, shell, beams and callouts. Needs a real catch in a playtest.
 - [ ] 4. Visible return: the boomerang carries the animal home, it lands in the hand, the animal pops into the hotbar
 - [ ] 5. Pen tower + plot decoration, red fence removed
 - [ ] 6. UI fixes: plot name vs RANGE bar, custom Place prompt, no dark MEADOW strip
